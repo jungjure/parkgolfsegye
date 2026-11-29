@@ -90,8 +90,9 @@
   function norm(s){ return String(s || '').replace(/\s+/g, ''); }
   function venueOf(place){
     var p = norm(place), best = null;
-    VEN.forEach(function(v){ var n = norm(v.name); if (n.replace(/(파크골프장|파크골프구장|파크골프|구장)$/, '').length < 2) return;   // '파크골프장'처럼 이름만 흔한 구장은 엉뚱한 곳으로 가므로 제외 (2026-11-27)
-      if (n.length >= 4 && p.indexOf(n) >= 0 && (!best || n.length > norm(best.name).length)) best = v; });
+    var bl = 0;
+    VEN.forEach(function(v){ [v.name].concat(v.aliases || []).forEach(function(nm){ var n = norm(nm); if (n.replace(/(파크골프장|파크골프구장|파크골프|구장)$/, '').length < 2) return;   // '파크골프장'처럼 이름만 흔한 구장은 엉뚱한 곳으로 가므로 제외 (2026-11-27)
+      if (n.length >= 4 && p.indexOf(n) >= 0 && n.length > bl) { best = v; bl = n.length; } }); });   // 구장 표의 다른 이름(aliases)도 같은 구장으로 봄 (2026-11-29, 예: 회천파크골프장)
     return best;
   }
   function render(){
@@ -185,5 +186,5 @@
     else if (t.hasAttribute('data-r')) { st.r = t.getAttribute('data-r'); render(); }
   });
 
-  sb.from('venues').select('name,lat,lng').not('lat', 'is', null).limit(2000).then(function(r){ VEN = r.data || []; load(); }, load);
+  sb.from('venues').select('name,lat,lng,aliases').not('lat', 'is', null).limit(2000).then(function(r){ VEN = r.data || []; load(); }, load);
 })();

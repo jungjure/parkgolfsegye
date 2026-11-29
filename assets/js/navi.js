@@ -21,13 +21,33 @@
   var inKakao = phone && /KAKAOTALK/i.test(ua);   // 카톡 안 브라우저: 여기서 앱을 열면 카톡이 장소(도착지)를 빼고 넘겨 앱에 현재 위치만 나옴
   var GEO = 'https://rzteighnvqroxuqqwhov.supabase.co/functions/v1/geo';   // 파크골프세계 전용 좌표 서버 (2026-11-25, 옛 회원 서버 대신)
   var APPNAME = 'parkgolfsegye.co.kr';
+  /* ---- 같은 구장 다른 이름 (2026-11-29 사용자 "제주시생활체육공원파크골프장=회천파크골프장 기사나 뉴스레터에 나오면 같은걸로 인식해서 위치안내하도록 해줘")
+     기사·뉴스레터·일정의 장소 이름(n)이나 괄호 속 다른 이름(a)이 아래 구장의 다른 이름이면 서버에 묻지 않고 그 구장 좌표로 바로 길안내.
+     띄어쓰기·괄호·가운뎃점과 앞의 '제주특별자치도/제주도/제주/제주시'는 무시. 구장 표(venues)와 같은 좌표를 씀.
+     같은 구장 이름이 또 생기면 이 목록에 한 줄 추가 ---- */
+  var SAME = [
+    // 제주시생활체육공원파크골프장 = 회천파크골프장 (venues id 389, 제주시 와흘전1길 32, 36홀)
+    { n: '제주시생활체육공원파크골프장', lat: 33.47034562, lng: 126.63691468,
+      any: /^회천(동)?(생활체육공원|운동장)?(내)?(파크골프)?(장|구장)$/,          // 회천파크골프장, 회천구장, 제주시 회천파크골프장 …
+      jeju: /^(회천)?생활체육공원(내)?(파크골프)?(장|구장)$/ }                  // 앞에 '제주/제주시'가 붙은 생활체육공원 파크골프장만
+  ];
+  function same1(s) {
+    s = String(s || '').replace(/[\s()（）·.,]/g, ''); if (!s) return null;
+    var m = /^(제주특별자치도|제주도|제주)?(제주시|시)?/.exec(s), pre = m[0], core = s.slice(pre.length);
+    if (pre === '시') { pre = ''; core = s; }
+    for (var i = 0; i < SAME.length; i++) { var v = SAME[i]; if (v.any.test(core) || (pre && v.jeju.test(core))) return v; }
+    return null;
+  }
+  function same(n, a) { return same1(n) || same1(a); }
   function parse(href) {
     try {
       var u = new URL(href, location.href);
       if (!/(^|\.)parkgolfsegye\.co\.kr$/.test(u.hostname) && u.hostname !== location.hostname) return null;
       if (!/\/place\.html$/.test(u.pathname)) return null;
       var s = u.searchParams;
-      return { u: u, n: (s.get('n') || '').trim() || '장소', a: (s.get('a') || '').trim(), lat: parseFloat(s.get('lat')), lng: parseFloat(s.get('lng')), id: s.get('id') || '', go: s.get('go') === 'kakao' ? 'kakao' : 'naver' };
+      var o = { u: u, n: (s.get('n') || '').trim() || '장소', a: (s.get('a') || '').trim(), lat: parseFloat(s.get('lat')), lng: parseFloat(s.get('lng')), id: s.get('id') || '', go: s.get('go') === 'kakao' ? 'kakao' : 'naver' };
+      var sv = same(o.n, o.a); if (sv) { o.lat = sv.lat; o.lng = sv.lng; }   // 같은 구장 다른 이름 (2026-11-29)
+      return o;
     } catch (e) { return null; }
   }
   function has(p) { return isFinite(p.lat) && isFinite(p.lng); }
@@ -77,8 +97,11 @@
     var list; try { list = (root || document).querySelectorAll('a[href*="place.html?"]'); } catch (e) { return; }
     Array.prototype.forEach.call(list, function (a) {
       var u; try { u = new URL(a.href); } catch (e) { return; }
-      if (!/\/place\.html$/.test(u.pathname) || u.searchParams.get('lat') || a.getAttribute('data-pg-geo')) return;
+      if (!/\/place\.html$/.test(u.pathname) || a.getAttribute('data-pg-geo')) return;
       var n = (u.searchParams.get('n') || '').trim(), al = (u.searchParams.get('a') || '').trim(); if (!n) return;
+      var sv = same(n, al);   // 같은 구장 다른 이름이면 그 구장 좌표로 (2026-11-29)
+      if (sv) { a.setAttribute('data-pg-geo', '1'); u.searchParams.set('lat', sv.lat); u.searchParams.set('lng', sv.lng); a.href = u.toString(); return; }
+      if (u.searchParams.get('lat')) return;
       var q = al ? n + ' (' + al + ')' : n, c = null;
       a.setAttribute('data-pg-geo', '1');
       function put(v) { if (v && !v.none && isFinite(v.lat) && isFinite(v.lng)) { u.searchParams.set('lat', v.lat); u.searchParams.set('lng', v.lng); a.href = u.toString(); } }
@@ -125,7 +148,7 @@
     return true;
   }
   if (phone && !/\/place\.html$/.test(location.pathname)) {
-    try { if (window.top !== window.self) { window.pgnNavi = { open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android }; return; } } catch (e) {}
+    try { if (window.top !== window.self) { window.pgnNavi = { same: same, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android }; return; } } catch (e) {}
     /* window 단계(가장 먼저)에서 장소 링크 클릭을 잡아, 다른 클릭 처리(뉴스레터 창 열기 등)보다 먼저 앱을 엶 */
     window.addEventListener('click', function (ev) {
       if (ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
@@ -135,5 +158,5 @@
       open(a.href);
     }, true);
   }
-  window.pgnNavi = { open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android };
+  window.pgnNavi = { same: same, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android };
 })();
