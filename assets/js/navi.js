@@ -120,7 +120,7 @@
     nodes.forEach(function (node) {
       var text = node.nodeValue, marks = [];
       SAME.forEach(function (v) { if (!v.find) return; v.find.lastIndex = 0; var m;
-        while ((m = v.find.exec(text))) { var nm = m[0].trim(); if (/생활체육공원/.test(nm) && !/^제주/.test(nm)) continue; if (/(양주|경기|고령)\s?$/.test(text.slice(Math.max(0, m.index - 4), m.index))) continue;   // 다른 지역 회천은 제외 if (same1(nm) === v) marks.push({ s: m.index, e: m.index + m[0].length, nm: nm, v: v }); } });
+        while ((m = v.find.exec(text))) { var nm = m[0].trim(); if (/생활체육공원/.test(nm) && !/^제주/.test(nm)) continue; if (/(양주|경기|고령)\s?$/.test(text.slice(Math.max(0, m.index - 4), m.index))) continue; /* 다른 지역 회천은 제외 */ if (same1(nm) === v) marks.push({ s: m.index, e: m.index + m[0].length, nm: nm, v: v }); } });
       if (!marks.length) return;
       marks.sort(function (a, b) { return a.s - b.s; });
       var f = document.createDocumentFragment(), last = 0;
