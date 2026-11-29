@@ -29,7 +29,8 @@
     // 제주시생활체육공원파크골프장 = 회천파크골프장 (venues id 389, 제주시 와흘전1길 32, 36홀)
     { n: '제주시생활체육공원파크골프장', lat: 33.47034562, lng: 126.63691468,
       any: /^회천(동)?(생활체육공원|운동장)?(내)?(파크골프)?(장|구장)$/,          // 회천파크골프장, 회천구장, 제주시 회천파크골프장 …
-      jeju: /^(회천)?생활체육공원(내)?(파크골프)?(장|구장)$/ }                  // 앞에 '제주/제주시'가 붙은 생활체육공원 파크골프장만
+      jeju: /^(회천)?생활체육공원(내)?(파크골프)?(장|구장)$/,                   // 앞에 '제주/제주시'가 붙은 생활체육공원 파크골프장만
+      find: /(?:제주특별자치도\s?)?(?:제주시?\s?)?(?:회천\s?파크골프\s?구?장|생활체육공원\s?파크골프장)/g }   // 뉴스레터 글자 속에서 찾기 (생활체육공원은 아래에서 '제주'가 붙은 것만)
   ];
   function same1(s) {
     s = String(s || '').replace(/[\s()（）·.,]/g, ''); if (!s) return null;
@@ -110,8 +111,33 @@
       geoAsk(q).then(function (v) { if (v) put(v); else a.removeAttribute('data-pg-geo'); });
     });
   }
+  /* 뉴스레터 화면: 글자로만 적힌 같은 구장 이름(예: "제주시 회천파크골프장")도 길안내 링크로 바꿈 (2026-11-29).
+     기사 본문은 news.js가 구장 이름을 링크로 만들므로 여기서는 뉴스레터(newsletter_volNN) 화면만 */
+  function linkSame() {
+    if (!/newsletter_vol\d+/.test(location.pathname) || !document.body) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), nodes = [], t;
+    while ((t = w.nextNode())) if (t.parentElement && !t.parentElement.closest('a,script,style,title')) nodes.push(t);
+    nodes.forEach(function (node) {
+      var text = node.nodeValue, marks = [];
+      SAME.forEach(function (v) { if (!v.find) return; v.find.lastIndex = 0; var m;
+        while ((m = v.find.exec(text))) { var nm = m[0].trim(); if (/생활체육공원/.test(nm) && !/^제주/.test(nm)) continue; if (/(양주|경기|고령)\s?$/.test(text.slice(Math.max(0, m.index - 4), m.index))) continue;   // 다른 지역 회천은 제외 if (same1(nm) === v) marks.push({ s: m.index, e: m.index + m[0].length, nm: nm, v: v }); } });
+      if (!marks.length) return;
+      marks.sort(function (a, b) { return a.s - b.s; });
+      var f = document.createDocumentFragment(), last = 0;
+      marks.forEach(function (k) {
+        if (k.s < last) return;
+        if (k.s > last) f.appendChild(document.createTextNode(text.slice(last, k.s)));
+        var a = document.createElement('a'); a.className = 'vn'; a.target = '_blank'; a.rel = 'noopener';
+        a.href = 'https://parkgolfsegye.co.kr/place.html?n=' + encodeURIComponent(k.nm) + '&lat=' + k.v.lat + '&lng=' + k.v.lng;
+        a.textContent = text.slice(k.s, k.e); f.appendChild(a); last = k.e;
+      });
+      if (last < text.length) f.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(f, node);
+    });
+  }
   function warmStart() {
     if (/\/place\.html$/.test(location.pathname) || !document.body) return;
+    try { linkSame(); } catch (e) {}
     warm(document);
     var tm = 0;
     try { new MutationObserver(function () { if (!tm) tm = setTimeout(function () { tm = 0; warm(document); }, 300); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
