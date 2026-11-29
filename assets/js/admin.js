@@ -171,7 +171,7 @@
   }
   var VEN = [], vst = { only: 'nocoord', s: '', k: '' };
   function venues(){
-    sb.from('venues').select('id,name,sido,sigungu,address,map_address,phone,operator,built,note,lat,lng,source').order('sido').order('sigungu').order('name').limit(2000).then(function(r){
+    sb.from('venues').select('id,name,aliases,sido,sigungu,address,map_address,phone,operator,built,note,lat,lng,source').order('sido').order('sigungu').order('name').limit(2000).then(function(r){
       VEN = r.data || [];
       body().innerHTML = '<div class="board-top"><span class="row"><button class="btn small-btn' + (vst.only === 'nocoord' ? '' : ' line') + '" data-vonly="nocoord">좌표 없음 ' + VEN.filter(function(v){ return !v.lat; }).length + '</button><button class="btn small-btn' + (vst.only === 'all' ? '' : ' line') + '" data-vonly="all">전체 ' + VEN.length + '</button></span>'
         + '<input id="vq2" type="search" class="adm-search" placeholder="구장 이름·지역 찾기" value="' + esc(vst.k) + '"><button class="btn" data-vnew="1">새 구장 추가</button></div><div id="vedit"></div><div id="vlist" class="card"></div>';
@@ -180,7 +180,7 @@
   }
   function drawVenues(){
     var k = vst.k.trim();
-    var L = VEN.filter(function(v){ return (vst.only === 'all' || !v.lat) && (!k || (v.name + ' ' + v.sido + ' ' + v.sigungu).indexOf(k) >= 0); });
+    var L = VEN.filter(function(v){ return (vst.only === 'all' || !v.lat) && (!k || ([v.name].concat(v.aliases || []).concat([v.sido, v.sigungu, v.address, v.map_address]).join(' ')).indexOf(k) >= 0); });
     document.getElementById('vlist').innerHTML = '<p class="muted small">' + L.length + '곳</p>' + L.slice(0, 200).map(function(v){
       return '<div class="vrow"><span><b>' + esc(v.name) + '</b> <span class="muted small">' + esc(v.sido + ' ' + v.sigungu) + (v.lat ? ' · 좌표 있음' : ' · <span style="color:#c0392b">좌표 없음</span>') + '</span></span><button class="btn line small-btn" data-vedit="' + v.id + '">고치기</button></div>'; }).join('')
       + (L.length > 200 ? '<p class="muted small">200곳까지 보여 드립니다. 검색으로 좁혀 주세요.</p>' : '');
@@ -241,7 +241,7 @@
       if (row.lat !== null && (row.lat < 33 || row.lat > 39 || row.lng < 124 || row.lng > 132)) { document.getElementById('vmsg').innerHTML = '<p class="form-msg err">좌표가 대한민국 밖입니다. 다시 확인해 주세요.</p>'; return; }
       var p = v.id ? sb.from('venues').update(row).eq('id', v.id) : sb.from('venues').insert(Object.assign({ source: 'manual' }, row));
       p.then(function(r){ if (r.error) { document.getElementById('vmsg').innerHTML = '<p class="form-msg err">저장하지 못했습니다. (' + esc(r.error.message) + ')</p>'; return; } document.getElementById('vmsg').innerHTML = '<p class="form-msg ok">저장했습니다.</p>';
-        sb.from('venues').select('id,name,sido,sigungu,address,map_address,phone,operator,built,note,lat,lng,source').order('sido').order('sigungu').order('name').limit(2000).then(function(x){ VEN = x.data || VEN; drawVenues(); }); });
+        sb.from('venues').select('id,name,aliases,sido,sigungu,address,map_address,phone,operator,built,note,lat,lng,source').order('sido').order('sigungu').order('name').limit(2000).then(function(x){ VEN = x.data || VEN; drawVenues(); }); });
     };
     ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

@@ -23,17 +23,20 @@
     return '<div class="ev vn"><div class="ev-top"><span class="tag">' + esc(v.sido) + '</span><span class="reg">' + esc(v.sigungu) + '</span>'
       + (v.note ? '<span class="ev-date">' + esc(v.note) + '</span>' : '') + '</div>'
       + '<strong class="ev-title">' + esc(v.name) + '</strong>'
+      + (v.aliases && v.aliases.length ? '<div class="vn-meta">다른 이름 ' + v.aliases.map(esc).join(', ') + '</div>' : '')
       + (addr ? '<div class="ev-place">' + esc(addr) + '</div>' : '')
       + '<div class="ev-place">' + links + (v.phone ? ' <a class="pgtel" href="tel:' + v.phone.replace(/[^\d]/g,'') + '">' + esc(v.phone) + '</a>' : '') + '</div>'
       + ((v.operator || v.built) ? '<div class="vn-meta">' + (v.operator ? '관리 ' + esc(v.operator) : '') + (v.operator && v.built ? ' · ' : '') + (v.built ? '준공 ' + esc(v.built) : '') + '</div>' : '')
       + fees + '</div>';
   }
+  // 찾기: 이름·다른 이름(aliases)·지역·주소·비고, 띄어쓰기 무시 (2026-11-29, 예: '회천' -> 제주시생활체육공원파크골프장)
+  function hit(v, k){ var t = [v.name].concat(v.aliases || []).concat([v.sido, v.sigungu, v.address, v.map_address, v.note]).join(' '); return t.indexOf(k) >= 0 || t.replace(/\s+/g, '').indexOf(k.replace(/\s+/g, '')) >= 0; }
   function render(){
     var sidos = [], gus = [];
     rows.forEach(function(v){ if (sidos.indexOf(v.sido) < 0) sidos.push(v.sido); if (v.sido === st.s && gus.indexOf(v.sigungu) < 0) gus.push(v.sigungu); });
     sidos.sort(); gus.sort();
     var k = st.k.trim();
-    var list = rows.filter(function(v){ return (!st.s || v.sido === st.s) && (!st.g || v.sigungu === st.g) && (!k || (v.name + ' ' + v.sigungu + ' ' + (v.address || v.map_address || '')).indexOf(k) >= 0); });
+    var list = rows.filter(function(v){ return (!st.s || v.sido === st.s) && (!st.g || v.sigungu === st.g) && (!k || hit(v, k)); });
     var h = '<div class="vn-search"><input id="vq" type="search" placeholder="구장 이름이나 지역으로 찾기" value="' + esc(st.k) + '"></div>';
     h += '<div class="chips">' + [''].concat(sidos).map(function(s){ return '<button data-s="' + esc(s) + '"' + (st.s === s ? ' class="on"' : '') + '>' + (s ? esc(s) : '전국') + '</button>'; }).join('') + '</div>';
     if (gus.length) h += '<div class="chips reg-chips">' + [''].concat(gus).map(function(g){ return '<button data-g="' + esc(g) + '"' + (st.g === g ? ' class="on"' : '') + '>' + (g ? esc(g) : '전체') + '</button>'; }).join('') + '</div>';
@@ -56,6 +59,6 @@
     tm = setTimeout(function(){ st.k = e.target.value; var pos = e.target.selectionStart; render(); var i = document.getElementById('vq'); i.focus(); i.setSelectionRange(pos, pos); }, 250);
   });
   box.innerHTML = '<p class="muted">구장 정보를 불러오는 중입니다…</p>';
-  sb.from('venues').select('id,name,sido,sigungu,address,map_address,phone,operator,built,note,fees,lat,lng').order('sido').order('sigungu').order('name').limit(2000)
+  sb.from('venues').select('id,name,aliases,sido,sigungu,address,map_address,phone,operator,built,note,fees,lat,lng').order('sido').order('sigungu').order('name').limit(2000)
     .then(function(r){ if (r.error) { box.innerHTML = '<p class="muted">불러오지 못했습니다.</p>'; return; } rows = r.data || []; render(); });
 })();
