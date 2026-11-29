@@ -207,10 +207,24 @@
     if (!v.lat && v.sigungu) geo(v.sido + ' ' + v.sigungu).then(function(j){ if (j && j.lat) map.center(j.lat, j.lng, 12); });
     function setLL(){ var a = parseFloat(f.lat.value), o = parseFloat(f.lng.value); if (isFinite(a) && isFinite(o)) { map.set(a, o, true); naverHref(); } }
     f.lat.onchange = setLL; f.lng.onchange = setLL;
+    // 주소를 바꾸면 지도와 좌표도 그 주소로 옮김 (2026-11-29)
+    var aT = null, aSeq = 0, lastA = f.address.value.trim();
+    function addrGo(){
+      var q = f.address.value.trim(); if (!q || q === lastA) return; lastA = q;
+      var my = ++aSeq, m = document.getElementById('vfmsg'); m.textContent = '주소 위치를 찾는 중입니다…';
+      geo(q).then(function(j){
+        if (my !== aSeq) return;
+        if (j && j.ok && !j.none && j.lat) { f.lat.value = j.lat; f.lng.value = j.lng; map.set(j.lat, j.lng); naverHref(); f.gq.value = q; m.textContent = '주소 위치로 지도를 옮겼습니다: ' + (j.addr || q) + ' (자리가 맞는지 지도로 확인해 주세요)'; }
+        else m.textContent = '이 주소의 위치를 찾지 못했습니다. 주소를 다시 확인하거나 지도에서 직접 눌러 주세요.';
+      });
+    }
+    f.address.oninput = function(){ clearTimeout(aT); aT = setTimeout(addrGo, 1200); };
+    f.address.onchange = function(){ clearTimeout(aT); addrGo(); };
+    f.address.onkeydown = function(e){ if (e.key === 'Enter') { e.preventDefault(); clearTimeout(aT); addrGo(); } };
     document.getElementById('vfind').onclick = function(){
       var m = document.getElementById('vfmsg'); m.textContent = '찾는 중입니다…';
       geo(f.gq.value.trim()).then(function(j){
-        if (j && j.ok && !j.none && j.lat) { f.lat.value = j.lat; f.lng.value = j.lng; map.set(j.lat, j.lng); naverHref(); if (!f.address.value && j.addr) f.address.value = j.addr; m.textContent = '찾았습니다: ' + (j.n || '') + ' ' + (j.addr || '') + ' (자리가 맞는지 지도로 확인해 주세요)'; }
+        if (j && j.ok && !j.none && j.lat) { f.lat.value = j.lat; f.lng.value = j.lng; map.set(j.lat, j.lng); naverHref(); if (!f.address.value && j.addr) { f.address.value = j.addr; lastA = j.addr; } m.textContent = '찾았습니다: ' + (j.n || '') + ' ' + (j.addr || '') + ' (자리가 맞는지 지도로 확인해 주세요)'; }
         else m.textContent = '찾지 못했습니다. 다른 이름이나 주소로 찾거나, 지도에서 직접 눌러 주세요.';
       });
     };
