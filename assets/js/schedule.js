@@ -85,7 +85,8 @@
   }
 
   var rows = [], VEN = [];
-  var OPEN = compact ? null : q.get('e');   // search.html 등에서 schedule.html?d=날짜&e=일정번호 로 오면 그 일정 자세히 보기 창을 바로 엶 (2026-11-27)
+  var OPEN = compact ? null : q.get('e');
+  var OPEN_T = compact ? null : q.get('t');   // 뉴스레터에서 일정 제목을 누르면 schedule.html?d=날짜&t=제목 으로 와서 그 일정 본문(자세히 보기 창)을 바로 엶 (2026-11-29 사용자 "뉴스레터의 기사를 누르면 해당기사 본문을 열게 해줘 항상")   // search.html 등에서 schedule.html?d=날짜&e=일정번호 로 오면 그 일정 자세히 보기 창을 바로 엶 (2026-11-27)
   // 구장 표의 좌표: 장소 글자에 구장 이름이 들어 있으면 그 좌표로 길안내
   function norm(s){ return String(s || '').replace(/\s+/g, ''); }
   function venueOf(place){
@@ -136,7 +137,14 @@
     }
     box.innerHTML = h;
     saveUrl();
-    if (OPEN) { var oe = rows.filter(function(x){ return String(x.id) === String(OPEN); })[0]; OPEN = null; if (oe) popup(oe); }
+    if (OPEN || OPEN_T) {
+      var oe = OPEN ? rows.filter(function(x){ return String(x.id) === String(OPEN); })[0] : null;
+      if (!oe && OPEN_T) { var tt = norm(OPEN_T).replace(/[()（）·,.]/g, ''), nt = function(x){ return norm(x.title).replace(/[()（）·,.]/g, ''); };
+        var bare = function(s){ return norm(String(s || '').replace(/[(（][^)）]*[)）]/g, '')).replace(/[·,.]/g, ''); }, tb = bare(OPEN_T);
+        oe = rows.filter(function(x){ return nt(x) === tt; })[0] || rows.filter(function(x){ var a = nt(x); return a && (a.indexOf(tt) >= 0 || tt.indexOf(a) >= 0); })[0]
+          || rows.filter(function(x){ var b = bare(x.title); return b && tb && (b.indexOf(tb) >= 0 || tb.indexOf(b) >= 0); })[0]; }
+      OPEN = OPEN_T = null; if (oe) popup(oe);
+    }
   }
 
   function load(){

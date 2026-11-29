@@ -6,6 +6,23 @@
    홈페이지 기사 속(iframe) 뉴스레터는 app.js가 같은 창 이동으로 처리하므로 여기서는 아무것도 하지 않음. */
 // 홈페이지 잠금 (2026-11-25): 관리자만 화면을 봄. 잠금 켜기/끄기는 assets/js/lock.js 맨 위 LOCKED 한 곳에서.
 (function(){ if (window.__pgsLockLoad) return; window.__pgsLockLoad = 1; var r = document.head || document.documentElement; var st = document.createElement('style'); st.id = 'pgs-lock-hide'; st.textContent = 'body{visibility:hidden!important}'; r.appendChild(st); var s = document.createElement('script'); s.src = '/assets/js/lock.js?v=20261125a'; r.appendChild(s); })();
+/* 뉴스레터의 일정 제목 링크 -> 그 일정 본문 (2026-11-29 사용자 "뉴스레터의 기사를 누르면 해당기사 본문을 열게 해줘 항상")
+   schedule.html?d=날짜 만 걸린 일정 제목 링크에 t=제목 을 붙여, 누르면 일정 화면에서 그 일정의 자세히 보기(본문) 창이 바로 열리게 함.
+   '전체 일정 보기' 같은 목록 링크는 그대로. 홈페이지 기사 속(iframe) 뉴스레터에서도 똑같이 적용 */
+(function () {
+  if (!/newsletter_vol\d+/.test(location.pathname)) return;
+  function fix() {
+    var list = document.querySelectorAll('a[href*="schedule.html"]');
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i], u; try { u = new URL(a.href, location.href); } catch (e) { continue; }
+      if (!/\/schedule\.html$/.test(u.pathname) || u.searchParams.get('e') || u.searchParams.get('t')) continue;
+      var t = (a.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!t || t.length < 4 || /전체\s*일정|일정\s*보기|더\s*보기|전체\s*보기/.test(t)) continue;
+      u.searchParams.set('t', t); a.href = u.toString();
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fix); else fix();
+})();
 (function () {
   if (window.__pgnNlWin) return; window.__pgnNlWin = 1;
   try { if (window.top !== window.self) return; } catch (e) { return; }
