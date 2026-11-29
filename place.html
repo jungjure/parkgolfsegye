@@ -71,6 +71,7 @@ h1{font-size:22px;font-weight:800;line-height:1.35;margin:4px 0 4px}
   var ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   var android=/Android/i.test(ua), phone=ios||android||/Mobile/i.test(ua), inKakao=phone&&/KAKAOTALK/i.test(ua);
   var P={n:(q.get('n')||'').trim()||'장소', a:(q.get('a')||'').trim(), lat:parseFloat(q.get('lat')), lng:parseFloat(q.get('lng')), id:q.get('id')||''};
+  if(window.pgnNavi&&pgnNavi.same){var SV=pgnNavi.same(P.n,P.a);if(SV){P.lat=SV.lat;P.lng=SV.lng;}}   // 같은 구장 다른 이름 (2026-11-29, 예: 회천파크골프장 = 제주시생활체육공원파크골프장)
   var NM={naver:'네이버 지도',kakao:'카카오맵'}, APPNAME='parkgolfsegye.co.kr';
   function $(i){return document.getElementById(i);}
   function msg(h){$('msg').innerHTML=h||'';$('msg').style.display=h?'':'none';}
