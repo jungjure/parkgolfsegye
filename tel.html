@@ -4,10 +4,10 @@
 <link rel="stylesheet" href="assets/css/style.css?v=20261125s">
 <style>body{font-family:'Pretendard Variable',Pretendard,'Noto Sans KR',sans-serif;background:#f5f7f6;margin:0}.tb{max-width:420px;margin:60px auto;padding:28px 22px;background:#fff;border-radius:14px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06)}.tb h1{font-size:20px;margin:0 0 6px}.tb .no{font-size:26px;font-weight:700;margin:14px 0 20px;letter-spacing:.5px}.tb a.call{display:block;padding:16px;border-radius:10px;background:#1f7a4d;color:#fff;font-size:19px;font-weight:700;text-decoration:none}.tb p{color:#666;font-size:14px;margin:16px 0 0}</style>
 </head><body>
-<div class="tb"><h1 id="nm">전화 걸기</h1><div class="no" id="no"></div><a class="call" id="call" href="#">전화 걸기</a><p>휴대폰에서는 버튼을 누르면 바로 전화가 연결됩니다.<br>컴퓨터에서는 번호를 보고 직접 걸어 주세요.</p></div>
+<div class="tb"><h1 id="nm">전화 걸기</h1><div class="no" id="no"></div><a class="call" id="call" href="#">전화 걸기</a><p>전화 앱이 자동으로 열립니다. 안 열리면 버튼을 눌러 주세요.<br>컴퓨터는 '휴대폰과 연결(Phone Link)' 앱으로 걸 수 있습니다.</p></div>
 <script>
 (function(){var q=new URLSearchParams(location.search),n=(q.get('n')||'').replace(/[^\d+]/g,''),t=q.get('t')||'';
 function fmt(s){if(/^02/.test(s))return s.replace(/^(02)(\d{3,4})(\d{4})$/,'$1-$2-$3');return s.replace(/^(\d{3,4})(\d{3,4})(\d{4})$/,'$1-$2-$3');}
 document.getElementById('no').textContent=n?fmt(n):'번호가 없습니다';if(t){document.getElementById('nm').textContent=t;document.title=t+' 전화 걸기 - 파크골프세계';}
-var a=document.getElementById('call');if(n){a.href='tel:'+n;if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){location.href='tel:'+n;}}else{a.style.display='none';}})();
+var a=document.getElementById('call');if(n){a.href='tel:'+n;setTimeout(function(){location.href='tel:'+n;},300);}else{a.style.display='none';}})();
 </script></body></html>
