@@ -83,7 +83,7 @@
     sb.rpc('admin_members').then(function(r){
       if (r.error) { body().innerHTML = '<p class="form-msg err">회원 목록을 불러오지 못했습니다. (' + esc(r.error.message) + ')</p>'; return; }
       MEM = r.data || [];
-      body().innerHTML = '<div class="board-top"><input id="mq" type="search" class="adm-search" placeholder="별명·이메일·휴대폰·지역으로 찾기"><span class="row"><button class="btn line" data-csv="email">뉴스레터 이메일 명단</button><button class="btn line" data-csv="kakao">뉴스레터 카카오톡 명단</button><button class="btn line" data-mvall="1">회원별 본 메뉴</button></span></div><div id="mvall"></div><div id="mlist"></div>';
+      body().innerHTML = '<div class="board-top"><input id="mq" type="search" class="adm-search" placeholder="별명·이메일·휴대폰·지역으로 찾기"><span class="row"><button class="btn line" data-csv="email">뉴스레터 이메일 명단</button><button class="btn line" data-csv="kakao">뉴스레터 카카오톡 명단</button></span></div><div id="mlist"></div>';
       drawMembers('');
     });
   }
@@ -97,65 +97,7 @@
         + '<div class="small">' + (m.phone ? '<a class="pgtel" href="tel:' + m.phone.replace(/\D/g,'') + '">' + esc(m.phone) + '</a> · ' : '') + esc((m.region_sido || '') + ' ' + (m.region_sigungu || '')) + '</div>'
         + '<div class="small muted">뉴스레터 ' + ([m.newsletter_email ? '이메일' : '', m.newsletter_kakao ? '카카오톡' : ''].filter(Boolean).join('·') || '안 받음') + ' · 최근 로그인 ' + (m.last_sign_in_at ? PGS.when(m.last_sign_in_at) : '없음') + '</div>'
         + (self ? '<div class="small muted">본인 계정 (등급 변경 불가)</div>' : '<div class="row role-row">' + ['member','editor','admin'].map(function(r){ return '<button class="btn small-btn' + (m.role === r ? '' : ' line') + '" data-role="' + r + '" data-uid="' + m.id + '"' + (m.role === r ? ' disabled' : '') + '>' + RN[r] + '</button>'; }).join('') + '</div>')
-        + '<div class="row"><button class="btn small-btn line" data-mview="' + m.id + '">본 메뉴 보기</button></div><div class="mview-box"></div>'
         + '</div>'; }).join('') + '</div>';
-  }
-  /* 회원별 본 메뉴 (2026-11-30 사용자 "관리자메뉴 회원에서 개별 회원들이 본 메뉴내용을 정리해 볼수있게 해")
-     로그인한 회원의 방문 기록만, 개인정보처리방침 변경 시행일(2026-12-07)부터 회원 계정과 연결해 쌓임 (page_views_user 트리거, admin_member_views 함수) */
-  var MV_START = '2026년 12월 7일';
-  function menuOf(path){
-    var p = String(path || '').split('?')[0].split('#')[0].replace(/^\/+/, '');
-    var M = { '': '홈', 'index.html': '홈', 'schedule.html': '대회 일정', 'venues.html': '구장 정보', 'place.html': '길안내', 'news.html': '뉴스', 'article.html': '뉴스 기사',
-      'course.html': '입문강좌', 'column.html': '독자칼럼', 'board.html': '자유게시판', 'post.html': '게시글 보기', 'write.html': '글쓰기', 'join.html': '조인게시판',
-      'talk.html': '파크톡', 'search.html': '검색', 'mypage.html': '마이페이지', 'login.html': '로그인·가입', 'signup.html': '로그인·가입', 'oauth.html': '로그인·가입',
-      'find.html': '로그인·가입', 'reset.html': '로그인·가입', 'privacy.html': '개인정보처리방침', 'tel.html': '전화 걸기' };
-    if (M[p]) return M[p];
-    if (/^admin\//.test(p)) return '관리자';
-    if (/^newsletter\//.test(p)) return '뉴스레터';
-    return '기타';
-  }
-  function cleanTitle(t){ return String(t || '').replace(/ - 파크골프세계$/, ''); }
-  function mvSummary(rows){
-    var by = {}, arts = {};
-    rows.forEach(function(r){ var k = menuOf(r.path); by[k] = (by[k] || 0) + 1;
-      if (k === '뉴스 기사' || k === '게시글 보기') { var t = cleanTitle(r.title); if (t) arts[t] = (arts[t] || 0) + 1; } });
-    var menus = Object.keys(by).sort(function(a, b){ return by[b] - by[a]; });
-    var top = Object.keys(arts).sort(function(a, b){ return arts[b] - arts[a]; }).slice(0, 10);
-    return { menus: menus, by: by, arts: arts, top: top };
-  }
-  function mvDetail(uid, el){
-    el.innerHTML = '<p class="muted small">불러오는 중…</p>';
-    sb.rpc('admin_member_views', { p_uid: uid, p_days: 366 }).then(function(r){
-      if (r.error) { el.innerHTML = '<p class="form-msg err">' + esc(r.error.message) + '</p>'; return; }
-      var rows = r.data || [];
-      if (!rows.length) { el.innerHTML = '<p class="muted small">아직 기록이 없습니다. 회원이 로그인한 상태로 본 화면만, ' + MV_START + '부터 쌓입니다.</p>'; return; }
-      var s = mvSummary(rows), days = {};
-      rows.forEach(function(x){ days[String(x.created_at).slice(0, 10)] = 1; });
-      var h = '<div class="card small"><p>화면 열람 <b>' + rows.length + '</b>번 · 방문한 날 <b>' + Object.keys(days).length + '</b>일 · 마지막 ' + PGS.when(rows[0].created_at) + '</p>'
-        + '<b>메뉴별</b><table class="stat-tbl">' + s.menus.map(function(k){ return '<tr><td>' + esc(k) + '</td><td class="n">' + s.by[k] + '</td></tr>'; }).join('') + '</table>';
-      if (s.top.length) h += '<b>많이 본 기사·글</b><table class="stat-tbl">' + s.top.map(function(t){ return '<tr><td>' + esc(t) + '</td><td class="n">' + s.arts[t] + '</td></tr>'; }).join('') + '</table>';
-      h += '<b>최근 본 화면</b><table class="stat-tbl">' + rows.slice(0, 20).map(function(x){ return '<tr><td>' + esc(menuOf(x.path)) + ' · <a href="' + root.replace(/\/$/, '') + esc(x.path) + '">' + esc(cleanTitle(x.title) || x.path) + '</a></td><td class="n">' + PGS.when(x.created_at) + '</td></tr>'; }).join('') + '</table></div>';
-      el.innerHTML = h;
-    });
-  }
-  function mvTable(){
-    var el = document.getElementById('mvall'); if (!el) return;
-    if (el.innerHTML) { el.innerHTML = ''; return; }
-    el.innerHTML = '<p class="muted small">불러오는 중…</p>';
-    sb.rpc('admin_member_views', { p_uid: null, p_days: 90 }).then(function(r){
-      if (r.error) { el.innerHTML = '<p class="form-msg err">' + esc(r.error.message) + '</p>'; return; }
-      var rows = r.data || [], per = {};
-      rows.forEach(function(x){ (per[x.user_id] = per[x.user_id] || []).push(x); });
-      var uids = Object.keys(per);
-      if (!uids.length) { el.innerHTML = '<div class="card small"><p class="muted">아직 기록이 없습니다. 회원이 로그인한 상태로 본 화면만, ' + MV_START + '부터 쌓입니다.</p></div>'; return; }
-      var nick = {}; MEM.forEach(function(m){ nick[m.id] = m.nickname; });
-      var cols = ['홈','대회 일정','구장 정보','뉴스','뉴스 기사','입문강좌','독자칼럼','자유게시판','게시글 보기','조인게시판','파크톡'];
-      uids.sort(function(a, b){ return per[b].length - per[a].length; });
-      el.innerHTML = '<div class="card small" style="overflow-x:auto"><b>회원별 본 메뉴</b> <span class="muted small">최근 90일, 화면 열람 수</span><table class="stat-tbl"><tr><th>회원</th><th>합계</th>' + cols.map(function(c){ return '<th>' + esc(c) + '</th>'; }).join('') + '<th>그 밖</th><th>마지막</th></tr>'
-        + uids.map(function(u){ var s = mvSummary(per[u]), etc = per[u].length; cols.forEach(function(c){ etc -= (s.by[c] || 0); });
-          return '<tr><td>' + esc(nick[u] || '탈퇴 회원') + '</td><td class="n">' + per[u].length + '</td>' + cols.map(function(c){ return '<td class="n">' + (s.by[c] || '') + '</td>'; }).join('') + '<td class="n">' + (etc || '') + '</td><td class="n">' + PGS.when(per[u][0].created_at) + '</td></tr>'; }).join('')
-        + '</table></div>';
-    });
   }
   function csv(kind){
     var L = MEM.filter(function(m){ return kind === 'email' ? m.newsletter_email : m.newsletter_kakao; });
@@ -185,8 +127,6 @@
     if (b.dataset.cdelok) sb.from('comments').delete().eq('id', b.dataset.cdelok).then(comments);
     if (b.dataset.role) sb.rpc('admin_set_role', { uid: b.dataset.uid, r: b.dataset.role }).then(function(r){ if (r.error) { b.closest('.mem').insertAdjacentHTML('beforeend', '<p class="form-msg err">' + esc(r.error.message) + '</p>'); return; } members(); });
     if (b.dataset.csv) csv(b.dataset.csv);
-    if (b.dataset.mvall) mvTable();
-    if (b.dataset.mview) { var mb = b.closest('.mem').querySelector('.mview-box'); if (mb.innerHTML) { mb.innerHTML = ''; b.textContent = '본 메뉴 보기'; } else { b.textContent = '본 메뉴 닫기'; mvDetail(b.dataset.mview, mb); } }
     if (b.dataset.vonly) { vst.only = b.dataset.vonly; venues(); }
     if (b.dataset.vnew) editVenue(null);
     if (b.dataset.vedit) editVenue(VEN.filter(function(v){ return String(v.id) === b.dataset.vedit; })[0]);
@@ -327,7 +267,7 @@
       h += '<div class="grid2"><div class="card"><b>많이 본 화면</b> <span class="muted small">화면 열람 수</span><table class="stat-tbl">' + (s.pages || []).map(function(p){ return '<tr><td><a href="' + root.replace(/\/$/, '') + p.path + '">' + esc((p.title || p.path).replace(/ - 파크골프세계$/, '')) + '</a></td><td class="n">' + p.pv + '</td></tr>'; }).join('') + '</table></div>'
         + '<div class="card"><b>들어온 곳</b> <span class="muted small">방문 기준 (그날 처음 들어온 곳)</span><table class="stat-tbl">' + (s.refs || []).map(function(x){ return '<tr><td>' + esc(x.host) + '</td><td class="n">' + x.n + '</td></tr>'; }).join('') + '</table><b>기기</b> <span class="muted small">방문 기준</span><table class="stat-tbl">' + (s.devices || []).map(function(x){ return '<tr><td>' + esc(x.device) + '</td><td class="n">' + x.n + '</td></tr>'; }).join('') + '</table></div></div>';
       h += '<p class="muted small">방문 = 한 사람(기기)이 하루에 여러 번 들어와도 1번. 방문자 = 기간 중 같은 사람은 1명. 화면 열람 = 누른 화면 수.</p>';
-      h += '<p class="muted small">IP 주소는 남기지 않습니다. 로그인한 회원의 방문 기록은 2026년 12월 7일부터 회원 계정과 연결됩니다(회원 메뉴의 본 메뉴 보기). 방문 기록은 1년 뒤 자동으로 지워집니다.</p>';
+      h += '<p class="muted small">IP 주소와 회원 정보는 남기지 않습니다. 방문 기록은 1년 뒤 자동으로 지워집니다.</p>';
       body().innerHTML = h;
       if (!document.getElementById('vbars-css2')) { var st = document.createElement('style'); st.id = 'vbars-css2';
         st.textContent = '.vbars{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:24px 2px 2px;margin-top:8px}'
