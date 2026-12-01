@@ -268,13 +268,25 @@
         + '<div class="card"><b>들어온 곳</b> <span class="muted small">방문 기준 (그날 처음 들어온 곳)</span><table class="stat-tbl">' + (s.refs || []).map(function(x){ return '<tr><td>' + esc(x.host) + '</td><td class="n">' + x.n + '</td></tr>'; }).join('') + '</table><b>기기</b> <span class="muted small">방문 기준</span><table class="stat-tbl">' + (s.devices || []).map(function(x){ return '<tr><td>' + esc(x.device) + '</td><td class="n">' + x.n + '</td></tr>'; }).join('') + '</table></div></div>';
       h += '<p class="muted small">방문 = 한 사람(기기)이 하루에 여러 번 들어와도 1번. 방문자 = 기간 중 같은 사람은 1명. 화면 열람 = 누른 화면 수.</p>';
       h += '<p class="muted small">IP 주소와 회원 정보는 남기지 않습니다. 방문 기록은 1년 뒤 자동으로 지워집니다.</p>';
+      // 2026-12-01 관리자 화면 접속 기록: 누가(계정) 언제 열었는지, 관리자가 아니면 '차단'으로 따로 표시
+      var ax = await sb.rpc('admin_access_list', { p_days: sdays });
+      var AL = ax.data || [], RNL = { admin: '관리자', editor: '편집자', member: '일반', guest: '비로그인' };
+      var blocked = AL.filter(function(a){ return !a.allowed; }).length;
+      h += '<div class="card" id="adm-access"><b>관리자 화면 접속 기록</b> <span class="muted small">최근 ' + sdays + '일 · ' + AL.length + '번' + (blocked ? ' · <span class="acc-no">관리자 아님 ' + blocked + '번</span>' : '') + '</span>';
+      if (ax.error) h += '<p class="form-msg err">접속 기록을 불러오지 못했습니다.</p>';
+      else if (!AL.length) h += '<p class="muted small">아직 기록이 없습니다.</p>';
+      else h += '<table class="stat-tbl acc-tbl"><tr><th>시각</th><th>계정</th><th>등급</th><th>결과</th><th>기기</th></tr>' + AL.map(function(a){
+          var who = a.user_id ? (a.nickname ? esc(a.nickname) : '(탈퇴한 회원)') + (a.email && !/@social\./.test(a.email) ? ' <span class="muted small">' + esc(a.email) + '</span>' : '') : '<span class="muted">로그인 안 함</span>';
+          return '<tr' + (a.allowed ? '' : ' class="acc-row-no"') + '><td>' + PGS.when(a.created_at) + '</td><td>' + who + '</td><td>' + (RNL[a.role] || esc(a.role)) + '</td><td>' + (a.allowed ? '허용' : '<span class="acc-no">차단</span>') + '</td><td>' + esc(a.device || '') + '</td></tr>'; }).join('') + '</table>';
+      h += '<p class="muted small">관리자 화면(/admin/)을 열 때마다 연 계정·시각·기기를 남깁니다(같은 계정이 1분 안에 다시 열면 1번). 관리자가 아닌 계정이나 로그인하지 않은 사람이 열면 빨간색 <b>차단</b>으로 표시되며, 화면 내용은 보이지 않습니다. IP는 남기지 않고 1년 뒤 자동으로 지워집니다.</p></div>';
       body().innerHTML = h;
       if (!document.getElementById('vbars-css2')) { var st = document.createElement('style'); st.id = 'vbars-css2';
         st.textContent = '.vbars{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:24px 2px 2px;margin-top:8px}'
           + '.vbars .vcol{flex:1 0 auto;display:flex;flex-direction:column;align-items:stretch;text-align:center}'
           + '.vbars .vcol em{font-style:normal;font-size:12px;line-height:16px;color:var(--text,#222);font-weight:600;white-space:nowrap;margin-bottom:3px}'
           + '.vbars .vcol i{display:block;background:var(--main);border-radius:3px 3px 0 0}.vbars.pv .vcol i{opacity:.45}.vgrid{align-items:start}.vgrid>.card{margin:0}'
-          + '.vbars .vcol span{font-size:11px;line-height:20px;color:var(--sub);border-top:1px solid var(--line);white-space:nowrap}';
+          + '.vbars .vcol span{font-size:11px;line-height:20px;color:var(--sub);border-top:1px solid var(--line);white-space:nowrap}'
+          + '#adm-access{margin-top:16px}.acc-tbl th{text-align:left;font-size:13px;color:var(--sub);font-weight:600;padding:6px 8px 6px 0}.acc-tbl td{padding:6px 8px 6px 0}.acc-no{color:#d32f2f;font-weight:700}.acc-row-no td{background:#fdecec}';
         document.head.appendChild(st); }
       ['vbars', 'vbars-pv'].forEach(function(id){ var vb = document.getElementById(id); if (vb) vb.scrollLeft = vb.scrollWidth; }); // 가장 최근 날짜가 보이게
     });
@@ -361,9 +373,15 @@
     shell(tab);
     ({ home: home, uploads: uploads, pending: pending, comments: comments, members: members, venues: venues, stats: stats, settings: settings })[tab]();
   }
+  // 2026-12-01 사용자 "관리자 화면만 로그인 계정 이름·시각을 기록하게, 관리자가 아닌 사람이 열면 따로 표시": 열 때마다 서버에 접속 기록 (022 log_admin_open, 계정·등급은 서버가 정함)
+  function logOpen(){
+    var ua = navigator.userAgent, dev = /iPad|Tablet/i.test(ua) ? '태블릿' : /Mobi|Android|iPhone/i.test(ua) ? '휴대폰' : 'PC';
+    return Promise.race([sb.rpc('log_admin_open', { p_device: dev, p_path: location.pathname }).then(function(){}, function(){}), new Promise(function(ok){ setTimeout(ok, 1500); })]);
+  }
   PGS.me().then(function(m){
     me = m || {};
-    if (!me.user) { location.href = root + 'login.html?next=' + encodeURIComponent('admin/index.html'); return; }
+    var logged = logOpen();
+    if (!me.user) { logged.then(function(){ location.href = root + 'login.html?next=' + encodeURIComponent('admin/index.html'); }); return; }
     if (!me.profile || me.profile.role !== 'admin') { box.innerHTML = '<p class="card muted">관리자만 볼 수 있는 화면입니다.</p>'; return; }
     window.addEventListener('hashchange', route);
     route();
