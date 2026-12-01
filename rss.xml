@@ -6,12 +6,20 @@
     <description>파크골프 대회 일정 · 구장 정보 · 파크골프 소식</description>
     <language>ko</language>
     <atom:link href="https://parkgolfsegye.co.kr/rss.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Tue, 01 Dec 2026 15:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 02 Dec 2026 15:00:00 GMT</lastBuildDate>
+    <item>
+      <title>2026-12-03 파크골프일정</title>
+      <link>https://parkgolfsegye.co.kr/article.html?id=7430</link>
+      <guid isPermaLink="true">https://parkgolfsegye.co.kr/article.html?id=7430</guid>
+      <description>오늘 일정은 7건입니다. 대회 1건, 지도자 연수 1건, 접수 5건입니다.</description>
+      <category>오늘일정</category>
+      <pubDate>Wed, 02 Dec 2026 15:00:00 GMT</pubDate>
+    </item>
     <item>
       <title>2026-12-02 파크골프일정</title>
       <link>https://parkgolfsegye.co.kr/article.html?id=7415</link>
       <guid isPermaLink="true">https://parkgolfsegye.co.kr/article.html?id=7415</guid>
-      <description>오늘 일정은 6건입니다. 지도자 연수 1건, 접수 5건입니다.</description>
+      <description>오늘 일정은 7건입니다. 지도자 연수 1건, 접수 6건입니다.</description>
       <category>오늘일정</category>
       <pubDate>Tue, 01 Dec 2026 15:00:00 GMT</pubDate>
     </item>
@@ -397,14 +405,6 @@
       <guid isPermaLink="true">https://parkgolfsegye.co.kr/article.html?id=4796</guid>
       <description>서울 마포구 상암동 월드컵공원 제2파크골프장 반경 15km(차량 16~23분) 맛집 10곳과 카페 2곳을 네이버 방문자 리뷰가 많은 순으로 정리했습니다. 대표메뉴 8,000원~13,000원인 곳만 골랐고, 1위 명동교자 본점, 2위 부대찌개대사관 구로디지털본점, 3위 일산칼국수본점입니다.</description>
       <category>맛집</category>
-      <pubDate>Tue, 24 Nov 2026 15:00:00 GMT</pubDate>
-    </item>
-    <item>
-      <title>오늘 11월 25일(수)·내일 11월 26일(목) 파크골프 경기 일정</title>
-      <link>https://parkgolfsegye.co.kr/article.html?id=4797</link>
-      <guid isPermaLink="true">https://parkgolfsegye.co.kr/article.html?id=4797</guid>
-      <description>오늘 11월 25일 1경기와 내일 11월 26일 1경기의 일정과 대회지도입니다. 구장별 주변 맛집·카페는 맛집 글로 따로 정리했습니다.</description>
-      <category>뉴스</category>
       <pubDate>Tue, 24 Nov 2026 15:00:00 GMT</pubDate>
     </item>
   </channel>
