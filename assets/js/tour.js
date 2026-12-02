@@ -1,7 +1,8 @@
 // 해외투어: 여행 요청 목록 / 요청 보기 + 여행사 견적 댓글 (?id=) / 요청 쓰기 (?w=1, ?e=번호)
 // 사용자 지시 2026-12-02 "해외투어 메뉴만들어주고, 희망자가 일자 및 기간, 희망여행지, 인원 총무이름 등을 입력하고 여행사가 견적을 낼 수 있게 댓글을 달 수 있도록 만들어줘"
 // 같은 날 "여행과 관련하여 파크골프세계는 어떠한 책임도 지지않는다는 것을 명시해줘" -> 목록·보기·쓰기 화면과 견적 댓글 위에 안내, 쓰기는 동의 체크해야 올라감
-// 데이터: Supabase tours, tour_contacts(총무 연락처, 로그인 회원만), 견적 = comments(target_type 'tour')
+// 같은 날 "여행사는 등록하게 하고 내가 승인하게 해줘" -> 여행사 등록(?agency=1), 관리자 승인(?admin=1), 승인된 여행사만 견적 댓글(DB 트리거 tour_comment_guard)
+// 데이터: Supabase tours, travel_agencies, tour_contacts(총무 연락처, 로그인 회원만), 견적 = comments(target_type 'tour')
 (function(){
   if (!window.sb) return;
   var root = PGS.root, esc = PGS.esc, box = document.getElementById('page-body');
@@ -16,17 +17,24 @@
   function span(t){ return dshort(t.start_date) + (t.end_date ? ' ~ ' + dshort(t.end_date) : '') + (t.period ? ' · ' + t.period : ''); }
   function loginUrl(){ return root + 'login.html?next=' + encodeURIComponent('tour.html' + location.search); }
   function msg(t, ok){ return '<p class="form-msg ' + (ok ? 'ok' : 'err') + '">' + esc(t) + '</p>'; }
+  var AGST = { pending: '승인 대기', approved: '승인됨', rejected: '반려' };
   var SEL = 'id,title,author_id,start_date,end_date,period,destination,people,leader_name,depart_from,budget,rounds,note,status,created_at';
 
   /* 목록 */
   function list(){
     var since = new Date(kst()); since.setDate(since.getDate() - 30);
-    Promise.all([sb.from('tours').select(SEL).gte('start_date', ymd(since)).order('start_date').limit(300), PGS.me()]).then(function(res){
+    Promise.all([sb.from('tours').select(SEL).gte('start_date', ymd(since)).order('start_date').limit(300), PGS.me()]).then(async function(res){
       var rows = (res[0] && res[0].data) || [], me = res[1] || {};
+      var ag = me.user ? (await sb.from('travel_agencies').select('status').eq('user_id', me.user.id).maybeSingle()).data : null;
+      var admin = me.profile && me.profile.role === 'admin';
+      var pend = admin ? ((await sb.rpc('agency_pending_count')).data || 0) : 0;
       sb.rpc('comment_counts', { t: 'tour', ids: rows.map(function(t){ return t.id; }) }).then(function(cr){
         var cnt = {}; ((cr && cr.data) || []).forEach(function(c){ cnt[c.target_id] = c.n; });
         var h = '<div class="board-top"><p class="muted small">해외 파크골프 투어를 원하는 모임이 여행 조건을 올리면, 여행사가 댓글로 견적을 남기는 곳입니다.</p>'
-          + '<a class="btn" href="' + (me.user ? root + 'tour.html?w=1' : loginUrl()) + '">여행 요청 쓰기</a></div>' + notice();
+          + '<span class="tour-btns"><a class="btn" href="' + (me.user ? root + 'tour.html?w=1' : loginUrl()) + '">여행 요청 쓰기</a> '
+          + '<a class="btn line" href="' + (me.user ? root + 'tour.html?agency=1' : root + 'login.html?next=' + encodeURIComponent('tour.html?agency=1')) + '">' + (ag ? '여행사 등록 (' + AGST[ag.status] + ')' : '여행사 등록') + '</a>'
+          + (admin ? ' <a class="btn line" href="' + root + 'tour.html?admin=1">여행사 승인 관리' + (pend ? ' (' + pend + '건 대기)' : '') + '</a>' : '') + '</span></div>' + notice()
+          + '<p class="muted small">견적 댓글은 파크골프세계가 승인한 여행사만 남길 수 있습니다.</p>';
         h += rows.length ? '<div class="evs">' + rows.map(function(t){
           var done = t.status === 'closed';
           return '<a class="ev jn' + (done ? ' done' : '') + '" href="' + root + 'tour.html?id=' + t.id + '"><div class="ev-top"><span class="tag">' + (done ? '마감' : '견적 받는 중') + '</span>'
@@ -62,13 +70,17 @@
         + (t.note ? '<div class="detail">' + PGS.text(t.note) + '</div>' : '') + '</div>';
       h += '<div class="post-act">' + (mine || admin ? '<a class="btn line" href="' + root + 'tour.html?e=' + t.id + '">고치기</a><button class="btn line" id="tclose">' + (t.status === 'closed' ? '다시 견적 받기' : '마감하기') + '</button><button class="btn line" id="tdel">지우기</button>' : '')
         + '<a class="btn line" href="' + root + 'tour.html">목록으로</a></div><div id="task"></div>';
-      h += '<div class="tour-quote-head"><h2 class="sec">여행사 견적</h2><p class="muted small">여행사는 아래 댓글로 견적을 남겨 주세요. 예: 여행사 이름 · 1인 금액 · 포함/불포함 사항 · 항공·숙소·라운딩 일정 · 연락처</p>' + notice() + '</div><section id="comments"></section>';
+      h += '<div class="tour-quote-head"><h2 class="sec">여행사 견적</h2><p class="muted small">승인된 여행사는 아래 댓글로 견적을 남겨 주세요. 예: 여행사 이름 · 1인 금액 · 포함/불포함 사항 · 항공·숙소·라운딩 일정 · 연락처</p>' + notice() + '</div><section id="comments"></section>';
       box.innerHTML = h;
+      var canQ = me.user ? !!((await sb.rpc('can_quote', { tid: t.id })).data) : false;
+      var agv = me.user && !canQ ? (await sb.from('travel_agencies').select('status').eq('user_id', me.user.id).maybeSingle()).data : null;
+      var blockMsg = '<p class="muted small card">견적 댓글은 파크골프세계가 승인한 여행사만 남길 수 있습니다. ' + (agv ? '여행사 등록 상태: ' + AGST[agv.status] + '. <a href="' + root + 'tour.html?agency=1">등록 정보 보기</a>' : '<a href="' + root + 'tour.html?agency=1">여행사 등록 신청하기</a>') + '</p>';
       if (window.PGS_COMMENTS) {
         PGS_COMMENTS('tour', t.id);
         var cw = document.getElementById('comments');
         var fix = function(){ var s = cw.querySelector('h2.sec'); if (s && s.firstChild && s.firstChild.nodeType === 3) s.firstChild.nodeValue = '견적 댓글 ';
-          var ta = cw.querySelector('textarea'); if (ta) ta.placeholder = '여행사 이름 / 1인 견적 금액 / 포함·불포함 사항 / 일정(항공·숙소·라운딩) / 연락처'; };
+          var ta = cw.querySelector('textarea'); if (ta) ta.placeholder = '여행사 이름 / 1인 견적 금액 / 포함·불포함 사항 / 일정(항공·숙소·라운딩) / 연락처';
+          var cf = cw.querySelector('#cmt-form'); if (cf && me.user && !canQ && cf.querySelector('form')) cf.innerHTML = blockMsg; };
         fix(); new MutationObserver(fix).observe(cw, { childList: true, subtree: true });
       }
       var ask = document.getElementById('task');
@@ -143,5 +155,69 @@
     });
   }
 
-  if (q.get('id')) view(q.get('id')); else if (q.get('w')) write(null); else if (q.get('e')) write(q.get('e')); else list();
+  /* 여행사 등록 신청 */
+  function agency(){
+    PGS.me().then(async function(me){
+      if (!me || !me.user) { location.href = root + 'login.html?next=' + encodeURIComponent('tour.html?agency=1'); return; }
+      document.querySelector('h1').textContent = '여행사 등록';
+      var a = (await sb.from('travel_agencies').select('*').eq('user_id', me.user.id).maybeSingle()).data;
+      var st = a ? '<div class="card"><b>등록 상태</b> ' + AGST[a.status] + (a.status === 'approved' ? ' · 해외투어 요청에 견적 댓글을 남길 수 있습니다.' : a.status === 'pending' ? ' · 파크골프세계가 확인한 뒤 승인합니다.' : ' · 내용을 고쳐 다시 신청할 수 있습니다.') + (a.admin_memo ? '<p class="muted small">관리자 메모: ' + esc(a.admin_memo) + '</p>' : '') + '</div>' : '';
+      box.innerHTML = '<p class="muted small">해외투어 요청에 견적 댓글을 남기려면 여행사 등록을 신청하세요. 파크골프세계 관리자가 확인한 뒤 승인합니다. 사업자·여행업 등록 내용과 담당자 연락처는 관리자만 봅니다(견적 댓글에는 여행사 이름이 표시됩니다).</p>' + st + notice()
+        + '<form id="af" class="card form wide">'
+        + '<label>여행사 이름<input name="company_name" maxlength="60" required></label>'
+        + '<label>사업자등록번호<input name="biz_no" maxlength="20" placeholder="000-00-00000" required></label>'
+        + '<label>관광사업(여행업) 등록번호 (선택)<input name="tour_license" maxlength="40"></label>'
+        + '<label>담당자 이름<input name="manager_name" maxlength="20" required></label>'
+        + '<label>전화<input name="phone" maxlength="20" inputmode="tel" required></label>'
+        + '<label>이메일 (선택)<input name="email" type="email" maxlength="80"></label>'
+        + '<label>홈페이지 (선택)<input name="homepage" maxlength="120" placeholder="https://"></label>'
+        + '<label>소개 (선택)<textarea name="intro" rows="3" maxlength="800" placeholder="주요 여행지, 파크골프 투어 경험 등"></textarea></label>'
+        + '<label class="chk"><input type="checkbox" name="agree" required> 위 책임 안내를 읽었으며, 견적·상담·계약·결제·여행 진행에 대한 책임은 여행사와 회원에게 있고 파크골프세계는 책임지지 않는다는 데 동의합니다.</label>'
+        + '<button class="btn" type="submit">' + (a ? '고쳐서 다시 신청' : '등록 신청') + '</button><div id="afm"></div></form>'
+        + '<p><a class="btn line" href="' + root + 'tour.html">해외투어 목록으로</a></p>';
+      var f = document.getElementById('af');
+      if (a) ['company_name','biz_no','tour_license','manager_name','phone','email','homepage','intro'].forEach(function(k){ f[k].value = a[k] || ''; });
+      f.onsubmit = async function(e){
+        e.preventDefault();
+        if (!f.agree.checked) { document.getElementById('afm').innerHTML = msg('책임 안내에 동의해 주세요.'); return; }
+        var row = {}; ['company_name','biz_no','tour_license','manager_name','phone','email','homepage','intro'].forEach(function(k){ row[k] = f[k].value.trim() || null; });
+        var r = a ? await sb.from('travel_agencies').update(row).eq('user_id', me.user.id) : await sb.from('travel_agencies').insert(row);
+        if (r.error) { document.getElementById('afm').innerHTML = msg('신청하지 못했습니다. (' + r.error.message + ')'); return; }
+        location.reload();
+      };
+    });
+  }
+
+  /* 관리자: 여행사 승인 */
+  function adminAg(){
+    PGS.me().then(async function(me){
+      if (!me || !me.profile || me.profile.role !== 'admin') { box.innerHTML = '<p class="muted">관리자만 볼 수 있습니다.</p>'; return; }
+      document.querySelector('h1').textContent = '여행사 승인 관리';
+      var st = q.get('s') || 'pending';
+      var r = await sb.from('travel_agencies').select('*').order('created_at', { ascending: false });
+      var rows = r.data || [];
+      var nk = await PGS.nicks(rows.map(function(a){ return a.user_id; }));
+      var L = rows.filter(function(a){ return st === 'all' || a.status === st; });
+      var h = '<div class="chips">' + [['pending','승인 대기'],['approved','승인됨'],['rejected','반려'],['all','전체']].map(function(x){ var n = x[0] === 'all' ? rows.length : rows.filter(function(a){ return a.status === x[0]; }).length; return '<a class="' + (st === x[0] ? 'on' : '') + '" href="' + root + 'tour.html?admin=1&s=' + x[0] + '">' + x[1] + ' ' + n + '</a>'; }).join('') + '</div>';
+      h += L.length ? L.map(function(a){
+        return '<div class="card ag-row" data-u="' + a.user_id + '"><p><b>' + esc(a.company_name) + '</b> <span class="tag">' + AGST[a.status] + '</span> <span class="muted small">회원 ' + esc(nk[a.user_id] || '') + ' · 신청 ' + PGS.when(a.created_at) + (a.approved_at ? ' · 승인 ' + PGS.when(a.approved_at) : '') + '</span></p>'
+          + '<p>사업자등록번호 ' + esc(a.biz_no || '-') + ' · 여행업 등록번호 ' + esc(a.tour_license || '-') + '</p>'
+          + '<p>담당 ' + esc(a.manager_name) + ' · <a class="pgtel" href="tel:' + String(a.phone || '').replace(/\D/g,'') + '">' + esc(a.phone) + '</a>' + (a.email ? ' · ' + esc(a.email) : '') + (a.homepage ? ' · ' + esc(a.homepage) : '') + '</p>'
+          + (a.intro ? '<div class="detail">' + PGS.text(a.intro) + '</div>' : '')
+          + '<p><input class="ag-memo" maxlength="200" placeholder="관리자 메모 (여행사에게 보임, 선택)" value="' + esc(a.admin_memo || '') + '"></p>'
+          + '<p><button class="btn" data-st="approved">승인</button> <button class="btn line" data-st="rejected">반려</button> <button class="btn line" data-st="pending">대기로</button></p></div>';
+      }).join('') : '<p class="muted card">해당하는 여행사가 없습니다.</p>';
+      h += '<p><a class="btn line" href="' + root + 'tour.html">해외투어 목록으로</a></p>';
+      box.innerHTML = h;
+      box.onclick = async function(e){
+        var b = e.target.closest('button[data-st]'); if (!b) return;
+        var card = b.closest('.ag-row'); b.disabled = true;
+        var r2 = await sb.from('travel_agencies').update({ status: b.getAttribute('data-st'), admin_memo: card.querySelector('.ag-memo').value.trim() || null }).eq('user_id', card.getAttribute('data-u'));
+        if (r2.error) { card.insertAdjacentHTML('beforeend', msg('바꾸지 못했습니다. (' + r2.error.message + ')')); b.disabled = false; return; }
+        location.reload();
+      };
+    });
+  }
+
+  if (q.get('agency')) agency(); else if (q.get('admin')) adminAg(); else if (q.get('id')) view(q.get('id')); else if (q.get('w')) write(null); else if (q.get('e')) write(q.get('e')); else list();
 })();
