@@ -59,7 +59,13 @@
   var OVR = /(태국|타이시암|파타야|방콕|치앙마이|카오야이|나콘사완|후아힌|일본|홋카이도|훗카이도|오키나와|규슈|큐슈|후쿠오카|오사카|도쿄|중국|하이난|미션힐스|산둥|산동|웨이하이|위해시|유공도|옌타이|연태|칭다오|상하이|베이징|베트남|다낭|하노이|호치민|나트랑|필리핀|세부|클락|말레이시아|코타키나발루|라오스|캄보디아|몽골|대만|타이베이|미국|하와이|괌|사이판|호주|뉴질랜드|해외)/;
   function inKorea(p) { return p.lat >= 33 && p.lat <= 38.7 && p.lng >= 124.5 && p.lng <= 131.9; }
   function overseas(p) { return !!(p && (p.ov || OVR.test((p.n || '') + ' ' + (p.a || '')) || (has(p) && !inKorea(p)))); }
-  function gmapUrl(p) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(has(p) && !inKorea(p) ? (p.lat + ',' + p.lng) : (p.a ? p.n + ' ' + p.a : p.n)); }
+  /* 구글 지도에 한국어 이름이 없는 해외 구장은 구글이 아는 이름으로 찾음 (해외 구장이 새로 나오면 한 줄 추가)
+     2026-12-02 사용자 "중국 산둥성 위해 유공도파크골프장을 구글지도로 바꿔줘": 구글에 '유공도파크골프장'이 없어 웨이하이 유공도(刘公岛) 섬으로 엶 */
+  var GFIX = [
+    { re: /유공도/, q: '刘公岛' }   // 중국 산둥성 위해(웨이하이) 유공도파크골프장 = 刘公岛(Liugong Island)
+  ];
+  function gfix(s) { s = String(s || ''); for (var i = 0; i < GFIX.length; i++) if (GFIX[i].re.test(s)) return GFIX[i].q; return null; }
+  function gmapUrl(p) { var fx = gfix((p.n || '') + ' ' + (p.a || '')); return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(fx || (has(p) && !inKorea(p) ? (p.lat + ',' + p.lng) : (p.a ? p.n + ' ' + p.a : p.n))); }
   function appUrl(kind, p) {
     var en = encodeURIComponent(String(has(p) ? p.n : (p.a || p.n)).replace(/[,\/;^|]/g, ' ')), scheme, pkg, path;
     if (kind === 'kakao') { scheme = 'kakaomap'; pkg = 'net.daum.android.map'; path = has(p) ? ('route?ep=' + p.lat + ',' + p.lng + '&by=CAR') : ('search?q=' + en); }
@@ -184,7 +190,7 @@
     return true;
   }
   if (phone && !/\/place\.html$/.test(location.pathname)) {
-    try { if (window.top !== window.self) { window.pgnNavi = { same: same, overseas: overseas, gmapUrl: gmapUrl, OVR: OVR, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android }; return; } } catch (e) {}
+    try { if (window.top !== window.self) { window.pgnNavi = { same: same, overseas: overseas, gmapUrl: gmapUrl, gfix: gfix, OVR: OVR, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android }; return; } } catch (e) {}
     /* window 단계(가장 먼저)에서 장소 링크 클릭을 잡아, 다른 클릭 처리(뉴스레터 창 열기 등)보다 먼저 앱을 엶 */
     window.addEventListener('click', function (ev) {
       if (ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
@@ -194,5 +200,5 @@
       open(a.href);
     }, true);
   }
-  window.pgnNavi = { same: same, overseas: overseas, gmapUrl: gmapUrl, OVR: OVR, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android };
+  window.pgnNavi = { same: same, overseas: overseas, gmapUrl: gmapUrl, gfix: gfix, OVR: OVR, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android };
 })();

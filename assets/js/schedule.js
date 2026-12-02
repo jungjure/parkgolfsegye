@@ -51,6 +51,9 @@
   // 해외 장소는 구글 지도로 보여 줌 (2026-11-27 사용자 "해외는 구글지도를 연결해서 보여줘")
   var ABROAD = /중국|일본|태국|베트남|하이난|웨이하이|오키나와|해외|필리핀|라오스|캄보디아|몽골|대만|타이완|말레이시아|인도네시아|싱가포르|괌|사이판|호주|뉴질랜드|미국|캐나다|하와이|홋카이도|후쿠오카|오사카|도쿄|규슈|큐슈|다낭|나트랑|하노이|호치민|푸꾸옥|파타야|방콕|치앙마이|나콘사완|칭다오|청도|상하이|베이징|대련|다롄|하얼빈|연태|옌타이|세부|클락|마닐라|비엔티안|울란바토르/;
   function googleMap(place){
+    // 구글에 한국어 이름이 없는 해외 구장 (2026-12-02 사용자 "중국 산둥성 위해 유공도파크골프장을 구글지도로 바꿔줘"): 이름 바꾸는 목록은 navi.js GFIX 한 곳
+    var fx = (window.pgnNavi && pgnNavi.gfix && pgnNavi.gfix(place)) || (/유공도/.test(place) ? '刘公岛' : null);
+    if (fx) return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(fx);
     var parts = place.split(/\s*\/\s*/), q = parts.filter(function(s){ return ABROAD.test(s); })[0] || place;
     q = q.replace(/\s*[(（][^)）]*(출발|집결|공항|터미널|이용|훼리|카운터)[^)）]*[)）]/g, '').replace(/\s*(출발|도착|일원|일대)\s*$/, '').trim();
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
