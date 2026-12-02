@@ -130,7 +130,8 @@
   }
 
   // 본문 속 구장 이름 -> 길안내(place.html), 전화번호 -> 전화 걸기
-  var PLC = /(?<![가-힣A-Za-z0-9·])(?:([가-힣A-Za-z0-9·]{1,15})\s)?([가-힣A-Za-z0-9·]*(?:파크골프장|파크골프\s?구장|파크골프리조트|파크골프센터)(?:\s?제?\d{1,2}구장)?)/g;
+  // 2026-12-02: 해외 구장 이름(파크골프54H, 미션힐스)도 잡음
+  var PLC = /(?<![가-힣A-Za-z0-9·])(?:([가-힣A-Za-z0-9·]{1,15})\s)?([가-힣A-Za-z0-9·]*(?:파크골프장|파크골프\s?구장|파크골프리조트|파크골프센터|파크골프\s?\d{2,3}H|미션힐스)(?:\s?제?\d{1,2}구장)?)/g;
   var STOP = /^(오는|지난|이번|이날|올해|내년|인근|주변|근처|전국|지역|해당|국내|모든|새|각|두|세|네|및|등|또는|이|그|저|신설|신규|대형|공공|기존|인접|무료|유료|전용|일반|대표|첫|다른|같은|한|또|총)$|(는|은|을|를|에서|에게|에|의|와|과|로|으로|던|된|한|인|이|가|도|만|서|고|며|면|게|다|요|일|월|시|분|명|개|회|차|부|곳|홀|번째|까지|부터)$|^\d/;
   var TEL = /(?<!\d)(0\d{1,2}-\d{3,4}-\d{4}|1[5-9]\d{2}-\d{4})(?!\d)/g;
   window.PGS_LINKIFY = function(el){ linkify(el); };
@@ -147,7 +148,10 @@
         var name = (pre ? pre + ' ' : '') + main, e = s + name.length, q = 'n=' + encodeURIComponent(name);
         var am = /^\s*[(（]\s*([가-힣A-Za-z0-9·\s]{2,30}?)\s*[)）]/.exec(text.slice(e));
         if (am && /파크골프|구장|공원|체육|리조트|센터/.test(am[1]) && am[1].trim() !== name) q += '&a=' + encodeURIComponent(am[1].trim());
-        marks.push({ s: s, e: e, href: root + 'place.html?' + q, txt: name, cls: 'pgplace' });
+        // 해외 장소 (2026-12-02 사용자 "해외에서 열리는 대회 기사의 장소는 구글지도로 연결해줘", "항상그렇게 해줘"): 이름 앞뒤에 해외 지명이 있으면 ov=1 -> navi.js·place.html이 구글 지도로 엶
+        var OV = window.pgnNavi && pgnNavi.OVR, ovr = !!(OV && OV.test(text.slice(Math.max(0, s - 40), e + 20)));
+        if (ovr) q += '&ov=1';
+        marks.push({ s: s, e: e, href: root + 'place.html?' + q, txt: name, cls: 'pgplace', ov: ovr });
       }
       TEL.lastIndex = 0;
       while ((m = TEL.exec(text))) {
@@ -162,7 +166,7 @@
         if (k.s < last) return;
         if (k.s > last) f.appendChild(document.createTextNode(text.slice(last, k.s)));
         var a = document.createElement('a'); a.href = k.href; a.className = k.cls; a.textContent = k.txt;
-        a.title = k.cls === 'pgplace' ? '눌러서 자동차 길안내 (네이버 지도·카카오맵)' : '눌러서 전화 걸기';
+        a.title = k.cls === 'pgplace' ? (k.ov ? '눌러서 구글 지도로 보기 (해외 장소)' : '눌러서 자동차 길안내 (네이버 지도·카카오맵)') : '눌러서 전화 걸기';
         f.appendChild(a); last = k.e;
       });
       if (last < text.length) f.appendChild(document.createTextNode(text.slice(last)));

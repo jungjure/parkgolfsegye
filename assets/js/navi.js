@@ -46,12 +46,20 @@
       if (!/(^|\.)parkgolfsegye\.co\.kr$/.test(u.hostname) && u.hostname !== location.hostname) return null;
       if (!/\/place\.html$/.test(u.pathname)) return null;
       var s = u.searchParams;
-      var o = { u: u, n: (s.get('n') || '').trim() || '장소', a: (s.get('a') || '').trim(), lat: parseFloat(s.get('lat')), lng: parseFloat(s.get('lng')), id: s.get('id') || '', go: s.get('go') === 'kakao' ? 'kakao' : 'naver' };
+      var o = { u: u, n: (s.get('n') || '').trim() || '장소', a: (s.get('a') || '').trim(), lat: parseFloat(s.get('lat')), lng: parseFloat(s.get('lng')), id: s.get('id') || '', go: s.get('go') === 'kakao' ? 'kakao' : 'naver', ov: s.get('ov') === '1' };
       var sv = same(o.n, o.a); if (sv) { o.lat = sv.lat; o.lng = sv.lng; }   // 같은 구장 다른 이름 (2026-11-29)
       return o;
     } catch (e) { return null; }
   }
   function has(p) { return isFinite(p.lat) && isFinite(p.lng); }
+  /* ---- 해외 장소 -> 구글 지도 (2026-12-02 사용자 "해외에서 열리는 대회 기사의 장소는 구글지도로 연결해줘", "항상그렇게 해줘")
+     네이버·카카오 지도는 해외 장소를 못 찾으므로, 해외 장소 링크는 구글 지도(이름 또는 좌표 검색)로 엶. 휴대폰은 구글 지도 앱이 있으면 앱으로 열림.
+     해외 판단: 주소에 ov=1(기사 본문에서 장소 이름 앞뒤에 해외 지명이 있으면 news.js가 붙임) / 장소 이름에 해외 지명 / 좌표가 한국 밖.
+     해외 장소는 국내 좌표 서버(geo)에 묻지 않음(엉뚱한 국내 장소를 잡지 않게). 해외 지명이 새로 나오면 OVR 에 추가 ---- */
+  var OVR = /(태국|타이시암|파타야|방콕|치앙마이|카오야이|나콘사완|후아힌|일본|홋카이도|훗카이도|오키나와|규슈|큐슈|후쿠오카|오사카|도쿄|중국|하이난|미션힐스|산둥|산동|웨이하이|위해시|유공도|옌타이|연태|칭다오|상하이|베이징|베트남|다낭|하노이|호치민|나트랑|필리핀|세부|클락|말레이시아|코타키나발루|라오스|캄보디아|몽골|대만|타이베이|미국|하와이|괌|사이판|호주|뉴질랜드|해외)/;
+  function inKorea(p) { return p.lat >= 33 && p.lat <= 38.7 && p.lng >= 124.5 && p.lng <= 131.9; }
+  function overseas(p) { return !!(p && (p.ov || OVR.test((p.n || '') + ' ' + (p.a || '')) || (has(p) && !inKorea(p)))); }
+  function gmapUrl(p) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(has(p) && !inKorea(p) ? (p.lat + ',' + p.lng) : (p.a ? p.n + ' ' + p.a : p.n)); }
   function appUrl(kind, p) {
     var en = encodeURIComponent(String(has(p) ? p.n : (p.a || p.n)).replace(/[,\/;^|]/g, ' ')), scheme, pkg, path;
     if (kind === 'kakao') { scheme = 'kakaomap'; pkg = 'net.daum.android.map'; path = has(p) ? ('route?ep=' + p.lat + ',' + p.lng + '&by=CAR') : ('search?q=' + en); }
@@ -103,6 +111,7 @@
       var sv = same(n, al);   // 같은 구장 다른 이름이면 그 구장 좌표로 (2026-11-29)
       if (sv) { a.setAttribute('data-pg-geo', '1'); u.searchParams.set('lat', sv.lat); u.searchParams.set('lng', sv.lng); a.href = u.toString(); return; }
       if (u.searchParams.get('lat')) return;
+      if (u.searchParams.get('ov') === '1' || OVR.test(n + ' ' + al)) return;   // 해외 장소는 국내 좌표 서버에 묻지 않음 (2026-12-02)
       var q = al ? n + ' (' + al + ')' : n, c = null;
       a.setAttribute('data-pg-geo', '1');
       function put(v) { if (v && !v.none && isFinite(v.lat) && isFinite(v.lng)) { u.searchParams.set('lat', v.lat); u.searchParams.set('lng', v.lng); a.href = u.toString(); } }
@@ -169,12 +178,13 @@
   }
   function open(href) {
     var p = parse(href); if (!p || !phone) return false;
+    if (overseas(p)) { location.href = gmapUrl(p); return true; }   // 해외 장소 -> 구글 지도 (2026-12-02)
     if (inKakao) { outOfKakao(p, p.go); return true; }
     geo(p).then(function () { launch(p.go, p, function () { location.href = placePage(p, { noapp: '1' }); }); });
     return true;
   }
   if (phone && !/\/place\.html$/.test(location.pathname)) {
-    try { if (window.top !== window.self) { window.pgnNavi = { same: same, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android }; return; } } catch (e) {}
+    try { if (window.top !== window.self) { window.pgnNavi = { same: same, overseas: overseas, gmapUrl: gmapUrl, OVR: OVR, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android }; return; } } catch (e) {}
     /* window 단계(가장 먼저)에서 장소 링크 클릭을 잡아, 다른 클릭 처리(뉴스레터 창 열기 등)보다 먼저 앱을 엶 */
     window.addEventListener('click', function (ev) {
       if (ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
@@ -184,5 +194,5 @@
       open(a.href);
     }, true);
   }
-  window.pgnNavi = { same: same, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android };
+  window.pgnNavi = { same: same, overseas: overseas, gmapUrl: gmapUrl, OVR: OVR, open: open, appUrl: appUrl, parse: parse, launch: launch, geo: geo, outOfKakao: outOfKakao, phone: phone, inKakao: inKakao, ios: ios, android: android };
 })();
