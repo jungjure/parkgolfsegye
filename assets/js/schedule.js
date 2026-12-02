@@ -180,11 +180,11 @@
       + '</div>';
     m.addEventListener('click', function(ev){ if (ev.target === m || ev.target.classList.contains('modal-x')) m.remove(); });
     if (window.PGS_SHARE) {
-      PGS_SHARE.load();
+      if (PGS_SHARE.load) PGS_SHARE.load();
       var shUrl = location.origin + location.pathname + '?d=' + e.starts_on + '&e=' + e.id;
       var when = short(e.starts_on) + (e.ends_on && e.ends_on !== e.starts_on ? ' ~ ' + short(e.ends_on) : '');
       var line = (e.kind === '접수' ? '접수 ' : e.kind + ' ') + when + (e.place ? ' · ' + e.place : '');
-      var info = { title: e.title, desc: line.length > 60 ? line.slice(0, 59) + '…' : line, img: PGS_SHARE.img(), og: true, url: shUrl,
+      var info = { title: e.title, desc: line.length > 60 ? line.slice(0, 59) + '…' : line, img: PGS_SHARE.img ? PGS_SHARE.img() : location.origin + '/assets/img/share.jpg?v=6', og: true, url: shUrl,
         bandText: '[파크골프세계] ' + e.title + '\n' + line };
       m.addEventListener('click', function(ev){
         var b = ev.target.closest('button[data-esh]'); if (!b) return;

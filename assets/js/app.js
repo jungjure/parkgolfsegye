@@ -218,8 +218,6 @@
     } else if (isPhone) location.href = web;
     else { var w = window.open(web, 'bandshare', 'width=480,height=640,resizable=yes,scrollbars=yes'); if (!w) location.href = web; }
   }
-  // 다른 화면 코드(일정 자세히 보기 창 등)에서 쓰는 공유 (2026-12-02 사용자 "대회 연습 접수 세부페이지에서 공유를 할수있게 해줘 밴드카카오에")
-  window.PGS_SHARE = { kakao: function(info){ shareKakao(info); }, band: function(info){ shareBand(info); }, copy: copyUrl, load: loadKakao, img: function(){ return (C.SITE_URL || location.origin) + '/assets/img/share.jpg?v=6'; } };
   function shareBox(){
     if (EMBED || !SHARE_PAGES.test(page) || /\/admin\//.test(location.pathname)) return;
     var h1 = document.querySelector('main h1'); if (!h1 || h1.parentNode.classList.contains('ptitle')) return;
@@ -242,7 +240,8 @@
     setTimeout(loadKakao, 2500);
   }
   shareBox();
-  window.PGS_SHARE = { kakao: shareKakao, band: shareBand, copy: function(){ copyUrl(shareInfo().url); } };
+  // load·img 와 copy(주소) 는 일정 자세히 보기 창 공유에서 씀 (2026-12-02 사용자 "대회 연습 접수 세부페이지에서 공유를 할수있게 해줘 밴드카카오에")
+  window.PGS_SHARE = { kakao: shareKakao, band: shareBand, copy: function(u){ copyUrl(typeof u === 'string' && u ? u : shareInfo().url); }, load: loadKakao, img: function(){ return (C.SITE_URL || location.origin) + '/assets/img/share.jpg?v=6'; } };
 
   // 방문 기록 (통계용): IP·회원 번호는 남기지 않음. 브라우저에 임의의 방문자 값만 저장
   if (window.sb && !/bot|crawl|spider|slurp|preview/i.test(navigator.userAgent)) {
