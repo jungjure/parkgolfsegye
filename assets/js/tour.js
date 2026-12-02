@@ -132,6 +132,7 @@
         + '<label class="chk"><input type="checkbox" name="agree" required> 위 책임 안내를 읽었으며, 여행 상담·계약·결제·진행은 여행사와 직접 하고 파크골프세계는 책임지지 않는다는 데 동의합니다.</label>'
         + '<button class="btn" type="submit">' + (t ? '저장' : '올리기') + '</button><div id="twm"></div></form>';
       var f = document.getElementById('tw');
+      var savedId = null;   // 이 화면에서 이미 올라간 글 번호 (다시 눌러도 새 글을 만들지 않음)
       if (t) { f.title.value = t.title || ''; f.period.value = t.period || ''; f.destination.value = t.destination || ''; f.people.value = t.people; f.leader_name.value = t.leader_name || '';
         f.phone.value = ph; f.depart_from.value = t.depart_from || ''; f.budget.value = t.budget || ''; f.rounds.value = t.rounds || ''; f.note.value = t.note || ''; }
       f.onsubmit = async function(e){
@@ -145,11 +146,25 @@
         var row = { title: f.title.value.trim() || null, start_date: sd, end_date: ed || null, period: f.period.value.trim() || null, destination: f.destination.value.trim(),
           people: Number(f.people.value), leader_name: f.leader_name.value.trim(), depart_from: f.depart_from.value.trim() || null, budget: f.budget.value.trim() || null,
           rounds: f.rounds.value.trim() || null, note: f.note.value.trim() || null };
-        var r = t ? await sb.from('tours').update(row).eq('id', t.id).select('id').single() : await sb.from('tours').insert(row).select('id').single();
-        if (r.error) { out.innerHTML = msg('저장하지 못했습니다. (' + r.error.message + ')'); return; }
-        var tid = r.data.id, p = f.phone.value.trim();
-        if (p) await sb.from('tour_contacts').upsert({ tour_id: tid, phone: p }, { onConflict: 'tour_id' });
-        else if (t) await sb.from('tour_contacts').delete().eq('tour_id', tid);
+        // 2026-12-02 총무 연락처 저장·삭제가 실패하면 글 화면으로 넘어가지 않고 오류를 보여 줌.
+        // 다시 누르면 이미 올라간 글은 새로 만들지 않고(savedId) 고친 뒤 연락처만 다시 처리 -> 글이 두 번 올라가지 않음
+        var btn = f.querySelector('button[type=submit]'); btn.disabled = true; out.innerHTML = '';
+        var sid = t ? t.id : savedId;
+        var r = sid ? await sb.from('tours').update(row).eq('id', sid).select('id').single() : await sb.from('tours').insert(row).select('id').single();
+        if (r.error) { btn.disabled = false; out.innerHTML = msg('저장하지 못했습니다. (' + r.error.message + ')'); return; }
+        var tid = r.data.id; savedId = tid;
+        var p = f.phone.value.trim();
+        var cr = p ? await sb.from('tour_contacts').upsert({ tour_id: tid, phone: p }, { onConflict: 'tour_id' })
+                   : await sb.from('tour_contacts').delete().eq('tour_id', tid);
+        // 권한 문제 등으로 0건만 지워져도 오류가 나지 않을 수 있어, 다시 읽어서 실제로 반영됐는지 확인
+        var chk = cr.error ? null : await sb.from('tour_contacts').select('phone').eq('tour_id', tid).maybeSingle();
+        var okC = !cr.error && chk && !chk.error && (p ? !!(chk.data && chk.data.phone === p) : !chk.data);
+        if (!okC) {
+          btn.disabled = false; btn.textContent = '연락처 다시 처리';
+          out.innerHTML = msg(p ? '여행 요청은 저장됐지만 총무 연락처를 저장하지 못했습니다.' : '여행 요청은 저장됐지만 예전 총무 연락처를 지우지 못했습니다. 지금은 로그인한 회원에게 예전 번호가 계속 보일 수 있습니다.')
+            + '<p class="muted small">아래 단추를 다시 누르면 글을 새로 올리지 않고 연락처만 다시 처리합니다. 계속 안 되면 관리자에게 알려 주세요.' + (cr.error ? ' (' + esc(cr.error.message) + ')' : '') + '</p>';
+          return;
+        }
         location.href = root + 'tour.html?id=' + tid;
       };
     });
