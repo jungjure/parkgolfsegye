@@ -234,5 +234,14 @@
     });
   }
 
-  if (q.get('agency')) agency(); else if (q.get('admin')) adminAg(); else if (q.get('id')) view(q.get('id')); else if (q.get('w')) write(null); else if (q.get('e')) write(q.get('e')); else list();
+  // 2026-12-02 사용자 "해외투어는 사용자들에게 안보이게 해줘. 법적검토 더하고 게시할거야": 관리자만 열 수 있음. 공개할 때 HIDDEN 을 false 로 바꾸고 app.js 메뉴를 되살림
+  var HIDDEN = true;
+  function route(){ if (q.get('agency')) agency(); else if (q.get('admin')) adminAg(); else if (q.get('id')) view(q.get('id')); else if (q.get('w')) write(null); else if (q.get('e')) write(q.get('e')); else list(); }
+  if (!HIDDEN) route();
+  else PGS.me().then(function(me){
+    var admin = me && me.profile && me.profile.role === 'admin';
+    if (!admin) { document.title = '준비 중 - 파크골프세계'; document.querySelector('h1').textContent = '준비 중'; box.innerHTML = '<p class="muted card">준비 중인 메뉴입니다.</p>'; return; }
+    box.insertAdjacentHTML('beforebegin', '<p class="tour-notice"><b>비공개</b> 해외투어는 법적 검토 중이라 관리자에게만 보입니다. 메뉴에도 나오지 않습니다.</p>');
+    route();
+  });
 })();

@@ -13,7 +13,7 @@
     ['column','독자칼럼','column.html'],
     ['board','자유게시판','board.html'],
     ['join','조인게시판','join.html'],
-    ['tour','해외투어','tour.html'],   // 2026-12-02 사용자 "해외투어 메뉴만들어주고"
+    // ['tour','해외투어','tour.html'],   // 2026-12-02 사용자 "해외투어 메뉴만들어주고" -> 같은 날 "해외투어는 사용자들에게 안보이게 해줘. 법적검토 더하고 게시할거야"로 메뉴에서 숨김 (공개할 때 앞의 // 를 지움)
     ['talk','파크톡','talk.html']
   ];
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
