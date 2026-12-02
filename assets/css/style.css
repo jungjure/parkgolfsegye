@@ -371,3 +371,7 @@ body.embed main.wrap .talk+p{margin:6px 0 0;line-height:1.4}
 .tour-notice b{color:#8a5a00;margin-right:4px}
 .tour-quote-head{margin-top:24px}
 .dsel select{margin-right:6px}
+
+/* 2026-12-02 일정 자세히 보기 창의 카카오톡·밴드 공유 단추 */
+.ev-share{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid #e3e8e4}
+.ev-share .btn{display:inline-flex;align-items:center;gap:6px}
