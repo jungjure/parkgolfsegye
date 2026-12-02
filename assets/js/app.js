@@ -199,8 +199,8 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(done, function(){ prompt('주소를 복사하세요', u); });
     else prompt('주소를 복사하세요', u);
   }
-  function shareKakao(){
-    var i = shareInfo();
+  function shareKakao(info){
+    var i = info || shareInfo();   // info 를 주면 그 내용으로 공유 (2026-12-02 일정 자세히 보기 창 공유)
     if (!(window.Kakao && Kakao.isInitialized && Kakao.isInitialized() && Kakao.Share)) { loadKakao(); copyUrl(i.url); return; }
     try {
       Kakao.Share.sendDefault({ objectType: 'feed',
@@ -208,8 +208,8 @@
         buttons: [{ title: '자세히 보기', link: { mobileWebUrl: i.url, webUrl: i.url } }] });
     } catch (e) { copyUrl(i.url); }
   }
-  function shareBand(){
-    var i = shareInfo(), body = i.title + '\n' + i.url, route = location.host;
+  function shareBand(info){
+    var i = info || shareInfo(), body = (info && info.bandText ? info.bandText : i.title) + '\n' + i.url, route = location.host;
     var web = 'https://band.us/plugin/share?body=' + encodeURIComponent(body) + '&route=' + encodeURIComponent(route);
     if (isPhone && !/KAKAOTALK/i.test(navigator.userAgent)) {
       var t0 = Date.now();
@@ -218,6 +218,8 @@
     } else if (isPhone) location.href = web;
     else { var w = window.open(web, 'bandshare', 'width=480,height=640,resizable=yes,scrollbars=yes'); if (!w) location.href = web; }
   }
+  // 다른 화면 코드(일정 자세히 보기 창 등)에서 쓰는 공유 (2026-12-02 사용자 "대회 연습 접수 세부페이지에서 공유를 할수있게 해줘 밴드카카오에")
+  window.PGS_SHARE = { kakao: function(info){ shareKakao(info); }, band: function(info){ shareBand(info); }, copy: copyUrl, load: loadKakao, img: function(){ return (C.SITE_URL || location.origin) + '/assets/img/share.jpg?v=6'; } };
   function shareBox(){
     if (EMBED || !SHARE_PAGES.test(page) || /\/admin\//.test(location.pathname)) return;
     var h1 = document.querySelector('main h1'); if (!h1 || h1.parentNode.classList.contains('ptitle')) return;

@@ -175,8 +175,23 @@
       + (e.place ? '<p><b>장소</b></p>' + placeLinks(e) : '')
       + (e.detail ? '<p class="detail">' + esc(e.detail).replace(/\n/g,'<br>') + '</p>' : '')
       + (e.link ? '<p><a class="btn" href="' + esc(e.link) + '">접수·안내 페이지</a></p>' : '')
+      // 공유 (2026-12-02 사용자 "대회 연습 접수 세부페이지에서 공유를 할수있게 해줘 밴드카카오에"): 이 일정 자세히 보기 창을 바로 여는 주소로 공유
+      + (window.PGS_SHARE ? '<div class="ev-share"><button type="button" class="btn line" data-esh="kakao"><span class="si kk">K</span>카카오톡 공유</button><button type="button" class="btn line" data-esh="band"><span class="si bd">b</span>밴드 공유</button><button type="button" class="btn line" data-esh="copy">주소 복사</button></div>' : '')
       + '</div>';
     m.addEventListener('click', function(ev){ if (ev.target === m || ev.target.classList.contains('modal-x')) m.remove(); });
+    if (window.PGS_SHARE) {
+      PGS_SHARE.load();
+      var shUrl = location.origin + location.pathname + '?d=' + e.starts_on + '&e=' + e.id;
+      var when = short(e.starts_on) + (e.ends_on && e.ends_on !== e.starts_on ? ' ~ ' + short(e.ends_on) : '');
+      var line = (e.kind === '접수' ? '접수 ' : e.kind + ' ') + when + (e.place ? ' · ' + e.place : '');
+      var info = { title: e.title, desc: line.length > 60 ? line.slice(0, 59) + '…' : line, img: PGS_SHARE.img(), og: true, url: shUrl,
+        bandText: '[파크골프세계] ' + e.title + '\n' + line };
+      m.addEventListener('click', function(ev){
+        var b = ev.target.closest('button[data-esh]'); if (!b) return;
+        var k = b.getAttribute('data-esh');
+        if (k === 'kakao') PGS_SHARE.kakao(info); else if (k === 'band') PGS_SHARE.band(info); else PGS_SHARE.copy(shUrl);
+      });
+    }
     document.body.appendChild(m);
     if (window.PGS_AUTOLINK) PGS_AUTOLINK(m.querySelector('.modal-box'));
   }
