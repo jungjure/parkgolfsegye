@@ -365,3 +365,9 @@ body.embed main.wrap .talk+p{margin:6px 0 0;line-height:1.4}
 .chips a{display:inline-block;padding:6px 12px;border:1px solid #d5dcd7;border-radius:999px;margin:0 6px 6px 0;color:#2b332e;text-decoration:none;font-size:14px}
 .chips a.on{background:#0f4d2f;border-color:#0f4d2f;color:#fff}
 .ag-row .ag-memo{width:100%;padding:8px 10px;border:1px solid #d5dcd7;border-radius:6px;font:inherit}
+
+/* 2026-12-02 해외투어(tour.html) 책임 안내 상자 */
+.tour-notice{background:#fff8e6;border:1px solid #f0d9a0;border-radius:8px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6;color:#4a3b12}
+.tour-notice b{color:#8a5a00;margin-right:4px}
+.tour-quote-head{margin-top:24px}
+.dsel select{margin-right:6px}
