@@ -337,8 +337,8 @@ body.embed main.wrap .talk+p{margin:6px 0 0;line-height:1.4}
 .hg{display:block}
 .hg-side{display:none}
 @media (min-width:961px){
-  main.wrap.home-wide{max-width:1280px}
-  .hg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
+  /* 2026-12-02 사용자 "상위 메뉴하고 본문너비같게 해줘": 본문도 상단 메뉴와 같은 1080px 안에 둠 */
+  .hg{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
   .hg-side{display:block;position:sticky;top:16px}
 }
 .tn{background:#fff;border:1px solid #e3e8e4;border-top:3px solid #0f4d2f;border-radius:4px;padding:14px 16px 12px}
