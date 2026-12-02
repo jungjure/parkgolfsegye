@@ -13,6 +13,7 @@
     ['column','독자칼럼','column.html'],
     ['board','자유게시판','board.html'],
     ['join','조인게시판','join.html'],
+    ['tour','해외투어','tour.html'],   // 2026-12-02 사용자 "해외투어 메뉴만들어주고"
     ['talk','파크톡','talk.html']
   ];
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
