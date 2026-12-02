@@ -21,16 +21,21 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon-192.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261127e">
+<link rel="stylesheet" href="assets/css/style.css?v=20261202a">
 </head>
 <body data-page="home" data-root="">
 <div id="site-header"></div>
-<main class="wrap">
+<main class="wrap home-wide">
+<div class="hg">
+<div class="hg-main">
   <h1>파크골프세계</h1>
   <p class="muted">파크골프 소식, 대회 일정, 구장 정보를 한곳에서 봅니다.</p>
   <p class="muted" style="font-size:13px">홈페이지 주소: parkgolfsegye.co.kr · 파크골프세계.com · 파크골프.org</p>
   <section class="home-sec"><h2>오늘의 대회 일정</h2><div id="sched" data-compact="1"></div></section>
   <section class="home-sec"><h2>최신 뉴스</h2><div id="news" data-compact="1"></div></section>
+</div>
+<aside class="hg-side"><div class="tn" id="today-news"></div></aside>
+</div>
 </main>
 <div id="site-footer"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -41,5 +46,6 @@
 <script src="assets/js/navi.js?v=20261129b"></script>
 <script src="assets/js/schedule.js?v=20261129b"></script>
 <script src="assets/js/news.js?v=20261127a"></script>
+<script src="assets/js/sidebar.js?v=20261202a"></script>
 </body>
 </html>
