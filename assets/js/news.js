@@ -143,7 +143,8 @@
       PLC.lastIndex = 0;
       while ((m = PLC.exec(text))) {
         var pre = m[1] || '', main = m[2], s = m.index;
-        if (pre && STOP.test(pre)) { s += pre.length + 1; pre = ''; }
+        // 해외 지명(카오야이 등)은 끝 글자가 조사처럼 보여도 장소 이름으로 둠 (2026-12-02)
+        if (pre && STOP.test(pre) && !(window.pgnNavi && pgnNavi.OVR && pgnNavi.OVR.test(pre))) { s += pre.length + 1; pre = ''; }
         if (!pre && /^(파크골프장|파크골프\s?구장|파크골프리조트|파크골프센터)/.test(main)) continue;
         var name = (pre ? pre + ' ' : '') + main, e = s + name.length, q = 'n=' + encodeURIComponent(name);
         var am = /^\s*[(（]\s*([가-힣A-Za-z0-9·\s]{2,30}?)\s*[)）]/.exec(text.slice(e));
