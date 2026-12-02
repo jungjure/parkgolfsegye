@@ -62,7 +62,8 @@
   /* 구글 지도에 한국어 이름이 없는 해외 구장은 구글이 아는 이름으로 찾음 (해외 구장이 새로 나오면 한 줄 추가)
      2026-12-02 사용자 "중국 산둥성 위해 유공도파크골프장을 구글지도로 바꿔줘": 구글에 '유공도파크골프장'이 없어 웨이하이 유공도(刘公岛) 섬으로 엶 */
   var GFIX = [
-    { re: /유공도/, q: '刘公岛' }   // 중국 산둥성 위해(웨이하이) 유공도파크골프장 = 刘公岛(Liugong Island)
+    { re: /유공도/, q: '刘公岛' },   // 중국 산둥성 위해(웨이하이) 유공도파크골프장 = 刘公岛(Liugong Island)
+    { re: /카오야이\s?(기가\s?)?파크골프|파크골프\s?54\s?H/i, q: 'Park Golf Khaoyai 54H' }   // 태국 카오야이 파크골프54H (2026-12-02 사용자 "태국 카오야이 파크골프54H 이 기사가 나면 구글지도로 안내해줘")
   ];
   function gfix(s) { s = String(s || ''); for (var i = 0; i < GFIX.length; i++) if (GFIX[i].re.test(s)) return GFIX[i].q; return null; }
   function gmapUrl(p) { var fx = gfix((p.n || '') + ' ' + (p.a || '')); return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(fx || (has(p) && !inKorea(p) ? (p.lat + ',' + p.lng) : (p.a ? p.n + ' ' + p.a : p.n))); }
