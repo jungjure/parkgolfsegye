@@ -261,7 +261,9 @@
         var mx = Math.max.apply(null, daily.map(function(d){ return d[key]; }).concat([1]));
         var bw = Math.max(26, String(mx).length * 9 + 10); // 칸 너비를 숫자 자릿수에 맞춰 겹치지 않게
         return '<div class="card"><b>' + title + '</b> <span class="muted small">' + note + '</span>' + (daily.length ? '<div class="vbars' + (cls ? ' ' + cls : '') + '" id="' + id + '">' + daily.map(function(d, i){ var dd = d.d.slice(8), lab = (i === 0 || dd === '01') ? (+d.d.slice(5, 7)) + '/' + (+dd) : String(+dd);
-          return '<div class="vcol" style="min-width:' + bw + 'px" title="' + d.d + ' ' + title.replace('날짜별 ', '') + ' ' + d[key] + unit + '"><em>' + d[key] + '</em><i style="height:' + Math.max(2, Math.round(d[key] / mx * 150)) + 'px"></i><span>' + lab + '</span></div>'; }).join('') + '</div>' : '<p class="muted small">아직 기록이 없습니다.</p>') + '</div>';
+          // 2026-12-06 사용자 "날짜별 페이지뷰와 날짜별 실방문자의 날짜에 요일도 나오게": 날짜 아래 요일 (토 파랑, 일 빨강)
+          var wn = new Date(Date.UTC(+d.d.slice(0, 4), +d.d.slice(5, 7) - 1, +dd)).getUTCDay(), wk = '일월화수목금토'.charAt(wn);
+          return '<div class="vcol" style="min-width:' + bw + 'px" title="' + d.d + '(' + wk + ') ' + title.replace('날짜별 ', '') + ' ' + d[key] + unit + '"><em>' + d[key] + '</em><i style="height:' + Math.max(2, Math.round(d[key] / mx * 150)) + 'px"></i><span>' + lab + '<small class="wd' + wn + '">(' + wk + ')</small></span></div>'; }).join('') + '</div>' : '<p class="muted small">아직 기록이 없습니다.</p>') + '</div>';
       }
       h += '<div class="grid2 vgrid">' + vchart('vbars-pv', 'pv', '날짜별 페이지뷰', '누른 화면 수', '번', 'pv') + vchart('vbars', 'uv', '날짜별 실방문자', '한 사람이 그날 여러 번 들어와도 1명', '명', '') + '</div>';
       h += '<div class="grid2"><div class="card"><b>많이 본 화면</b> <span class="muted small">화면 열람 수</span><table class="stat-tbl">' + (s.pages || []).map(function(p){ return '<tr><td><a href="' + root.replace(/\/$/, '') + p.path + '">' + esc((p.title || p.path).replace(/ - 파크골프세계$/, '')) + '</a></td><td class="n">' + p.pv + '</td></tr>'; }).join('') + '</table></div>'
@@ -286,6 +288,7 @@
           + '.vbars .vcol em{font-style:normal;font-size:12px;line-height:16px;color:var(--text,#222);font-weight:600;white-space:nowrap;margin-bottom:3px}'
           + '.vbars .vcol i{display:block;background:var(--main);border-radius:3px 3px 0 0}.vbars.pv .vcol i{opacity:.45}.vgrid{align-items:start}.vgrid>.card{margin:0}'
           + '.vbars .vcol span{font-size:11px;line-height:20px;color:var(--sub);border-top:1px solid var(--line);white-space:nowrap}'
+          + '.vbars .vcol span small{display:block;font-size:10px;line-height:13px;padding-bottom:2px}.vbars .vcol span small.wd0{color:#d33}.vbars .vcol span small.wd6{color:#2463d1}'
           + '#adm-access{margin-top:16px}.acc-tbl th{text-align:left;font-size:13px;color:var(--sub);font-weight:600;padding:6px 8px 6px 0}.acc-tbl td{padding:6px 8px 6px 0}.acc-no{color:#d32f2f;font-weight:700}.acc-row-no td{background:#fdecec}';
         document.head.appendChild(st); }
       ['vbars', 'vbars-pv'].forEach(function(id){ var vb = document.getElementById(id); if (vb) vb.scrollLeft = vb.scrollWidth; }); // 가장 최근 날짜가 보이게
