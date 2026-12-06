@@ -266,7 +266,51 @@
           return '<div class="vcol" style="min-width:' + bw + 'px" title="' + d.d + '(' + wk + ') ' + title.replace('날짜별 ', '') + ' ' + d[key] + unit + '"><em>' + d[key] + '</em><i style="height:' + Math.max(2, Math.round(d[key] / mx * 150)) + 'px"></i><span>' + lab + '<small class="wd' + wn + '">(' + wk + ')</small></span></div>'; }).join('') + '</div>' : '<p class="muted small">아직 기록이 없습니다.</p>') + '</div>';
       }
       h += '<div class="grid2 vgrid">' + vchart('vbars-pv', 'pv', '날짜별 페이지뷰', '누른 화면 수', '번', 'pv') + vchart('vbars', 'uv', '날짜별 실방문자', '한 사람이 그날 여러 번 들어와도 1명', '명', '') + '</div>';
-      h += '<div class="grid2"><div class="card"><b>많이 본 화면</b> <span class="muted small">화면 열람 수</span><table class="stat-tbl">' + (s.pages || []).map(function(p){ return '<tr><td><a href="' + root.replace(/\/$/, '') + p.path + '">' + esc((p.title || p.path).replace(/ - 파크골프세계$/, '')) + '</a></td><td class="n">' + p.pv + '</td></tr>'; }).join('') + '</table></div>'
+      // 2026-12-06 사용자 "많이 본 화면을 더 구체적으로 만들어주고 상세게시글도 구체적으로 집계": admin_stats_detail(서버 함수)로 화면별·세부 주소별·게시글별·시간대별 집계
+      var DX = await sb.rpc('admin_stats_detail', { days: sdays }), D = DX.data || {};
+      var PNAME = { '/': '홈', '/venues.html': '구장 정보', '/article.html': '기사 (뉴스·일정·맛집)', '/schedule.html': '대회 일정', '/news.html': '뉴스 목록', '/admin/index.html': '관리자', '/signup.html': '회원가입', '/course.html': '입문강좌', '/column.html': '독자칼럼 목록', '/login.html': '로그인', '/post.html': '독자칼럼·게시판 글', '/talk.html': '파크톡', '/join.html': '조인게시판', '/mypage.html': '마이페이지', '/search.html': '전체 검색', '/board.html': '자유게시판', '/oauth.html': '간편 로그인 처리', '/privacy.html': '개인정보처리방침', '/write.html': '글쓰기', '/tour.html': '투어', '/find.html': '아이디·비밀번호 찾기' };
+      var CATN = { '뉴스': '뉴스', '뉴스레터': '뉴스레터', '경기일정': '경기일정', '오늘일정': '오늘일정', '맛집': '맛집', column: '독자칼럼', free: '자유게시판', '삭제된 글': '삭제된 글' };
+      function pname(b){ return PNAME[b] || b; }
+      function dq(x){ try { return decodeURIComponent(String(x).replace(/\+/g, ' ')); } catch (e) { return x; } }
+      function vlabel(base, path){   // 세부 주소를 읽기 쉬운 이름으로
+        var q = {}, qs = (path.split('?')[1] || '').split('#')[0];
+        qs.split('&').forEach(function(kv){ if (!kv) return; var i = kv.indexOf('='); q[i < 0 ? kv : kv.slice(0, i)] = i < 0 ? '' : dq(kv.slice(i + 1)); });
+        ['t', 'x', 'z', 'v'].forEach(function(k){ if (/^\d{9,}$/.test(q[k] || '')) delete q[k]; });   // 새로고침용 숫자는 무시
+        if (base === '/') { if (q.app) return '바탕화면 앱으로 열기'; if ('install' in q) return '설치 안내로 열기'; return path.indexOf('/index.html') === 0 ? '홈 (메뉴 "홈"으로)' : '홈 (주소로 바로)'; }
+        if (base === '/venues.html') { if (q.t === 'near') return '내 주변 구장'; if (q.q) return '구장 검색: ' + q.q; if (q.s) return '지역: ' + q.s + (q.g ? ' ' + q.g : ''); }
+        if (base === '/schedule.html') { if (q.d) return '날짜: ' + (+q.d.slice(5, 7)) + '/' + (+q.d.slice(8, 10)); if (q.k) return '분류: ' + q.k; }
+        if (base === '/search.html' || base === '/news.html') { if ('q' in q) return q.q ? '검색어: ' + q.q : '빈 검색'; }
+        if (base === '/talk.html' && q.embed) return '홈 화면 안 파크톡';
+        if (base === '/join.html') { if (q.id) return '조인글 ' + q.id + '번'; if (q.e) return '조인글 수정'; }
+        if (base === '/tour.html') { if (q.id) return '투어 ' + q.id + '번'; if (q.w) return '투어 쓰기'; if (q.e) return '투어 수정'; }
+        var rest = Object.keys(q).map(function(k){ return k + '=' + q[k]; }).join(' ');
+        return rest ? '기타: ' + rest : '기본 화면';
+      }
+      var SUBS = {};
+      (D.paths || []).forEach(function(p){ var l = vlabel(p.base, p.path), g = SUBS[p.base] = SUBS[p.base] || {}; g[l] = g[l] || { pv: 0, path: p.path }; g[l].pv += p.pv; });
+      var SEC = D.sections || [], secMax = Math.max.apply(null, SEC.map(function(x){ return x.pv; }).concat([1]));
+      h += '<div class="card"><b>많이 본 화면</b> <span class="muted small">최근 ' + sdays + '일 · 화면을 누르면 세부 내용이 열립니다</span>';
+      if (DX.error) h += '<p class="form-msg err">자세한 통계를 불러오지 못했습니다.</p>';
+      h += '<div class="sx-wrap"><table class="stat-tbl sx-tbl"><tr><th>화면</th><th class="n">열람</th><th class="sx-barh">비율</th><th class="n">방문자</th><th class="n">오늘</th><th class="n">휴대폰</th><th>마지막</th></tr>'
+        + SEC.map(function(x, i){ var subs = SUBS[x.base] ? Object.keys(SUBS[x.base]).map(function(l){ return [l, SUBS[x.base][l]]; }).sort(function(a, b){ return b[1].pv - a[1].pv; }) : [];
+            var more = subs.length > 1, link = x.base === '/article.html' ? '#sx-art' : x.base === '/post.html' ? '#sx-art' : root.replace(/\/$/, '') + x.base;
+            return '<tr class="sx-row' + (more ? ' sx-more' : '') + '" data-i="' + i + '"><td>' + (more ? '<span class="sx-arr">▸</span> ' : '<span class="sx-arr"></span> ') + '<a href="' + link + '">' + esc(pname(x.base)) + '</a></td><td class="n"><b>' + x.pv + '</b></td><td class="sx-barh"><span class="sx-bar"><i style="width:' + Math.max(1, Math.round(x.pv / secMax * 100)) + '%"></i></span> <small>' + x.share + '%</small></td><td class="n">' + x.uv + '</td><td class="n">' + x.today + '</td><td class="n">' + x.mobile + '%</td><td class="small muted">' + PGS.when(x.last) + '</td></tr>'
+              + (more ? subs.map(function(sv){ return '<tr class="sx-sub" data-p="' + i + '" hidden><td>└ <a href="' + root.replace(/\/$/, '') + esc(sv[1].path) + '">' + esc(sv[0]) + '</a></td><td class="n">' + sv[1].pv + '</td><td colspan="5"></td></tr>'; }).join('') : ''); }).join('')
+        + '</table></div><p class="muted small">열람 = 화면을 연 횟수, 방문자 = 기간 중 같은 사람(기기)은 1명, 오늘 = 오늘 열람, 휴대폰 = 열람 중 휴대폰 비율. 기사·칼럼 글은 아래 "게시글별 집계"에서 글마다 볼 수 있습니다.</p></div>';
+      // 게시글별 집계
+      var ART = (D.articles || []).map(function(a){ var c = a.category; if (c === '뉴스' && /^파크골프 뉴스레터/.test(a.title || '')) c = '뉴스레터'; else if (c === '뉴스' && /파크골프 경기 일정$/.test(a.title || '')) c = '경기일정'; return Object.assign({ kind: 'a', cat: c }, a); }).concat((D.posts || []).map(function(p){ return Object.assign({ kind: 'p', cat: p.board, category: p.board }, p); }));
+      ART.sort(function(a, b){ return b.pv - a.pv || b.uv - a.uv; });
+      var CATS = {}; ART.forEach(function(a){ var c = CATS[a.cat] = CATS[a.cat] || { n: 0, pv: 0, today: 0 }; c.n++; c.pv += a.pv; c.today += a.today; });
+      var allPv = ART.reduce(function(t, a){ return t + a.pv; }, 0);
+      h += '<div class="card" id="sx-art"><b>게시글별 집계</b> <span class="muted small">최근 ' + sdays + '일 동안 한 번이라도 열린 글 ' + ART.length + '개 · 열람 ' + allPv + '번</span>'
+        + '<div class="chips sx-chips"><button data-c="" class="on">전체 ' + ART.length + '</button>' + Object.keys(CATS).sort(function(a, b){ return CATS[b].pv - CATS[a].pv; }).map(function(c){ return '<button data-c="' + esc(c) + '">' + esc(CATN[c] || c) + ' ' + CATS[c].n + '</button>'; }).join('') + '</div>'
+        + '<table class="stat-tbl sx-cat"><tr><th>분류</th><th class="n">글 수</th><th class="n">열람</th><th class="n">글당 평균</th><th class="n">오늘</th></tr>' + Object.keys(CATS).sort(function(a, b){ return CATS[b].pv - CATS[a].pv; }).map(function(c){ var o = CATS[c]; return '<tr><td>' + esc(CATN[c] || c) + '</td><td class="n">' + o.n + '</td><td class="n">' + o.pv + '</td><td class="n">' + (o.pv / o.n).toFixed(1) + '</td><td class="n">' + o.today + '</td></tr>'; }).join('') + '</table>'
+        + '<div class="sx-wrap"><table class="stat-tbl sx-art"><thead><tr><th class="n">#</th><th>제목</th><th>분류</th><th>게시일</th><th class="n">열람</th><th class="n">방문자</th><th class="n">오늘</th><th class="n">휴대폰</th><th>처음 열림</th><th>마지막 열림</th></tr></thead><tbody id="sx-art-body"></tbody></table></div>'
+        + '<p class="sx-morep" hidden><button type="button" class="btn" id="sx-art-more">더 보기</button></p>'
+        + '<p class="muted small">글을 누르면 그 글이 열립니다. 처음 열림·마지막 열림은 이 기간 안에서의 시각입니다. 오늘일정 글은 하루 전 새벽에 미리 올라가므로 게시일 전날부터 열릴 수 있습니다.</p></div>';
+      // 시간대별
+      var HR = {}; (D.hours || []).forEach(function(x){ HR[x.h] = x.pv; }); var hMax = Math.max.apply(null, Object.keys(HR).map(function(k){ return HR[k]; }).concat([1]));
+      h += '<div class="grid2"><div class="card"><b>시간대별 화면 열람</b> <span class="muted small">최근 ' + sdays + '일 합계</span><div class="vbars pv sx-hours">' + Array.apply(null, Array(24)).map(function(_, i){ var n = HR[i] || 0; return '<div class="vcol" style="min-width:22px" title="' + i + '시 ' + n + '번"><em>' + n + '</em><i style="height:' + Math.max(2, Math.round(n / hMax * 120)) + 'px"></i><span>' + i + '</span></div>'; }).join('') + '</div></div>'
         + '<div class="card"><b>들어온 곳</b> <span class="muted small">방문 기준 (그날 처음 들어온 곳)</span><table class="stat-tbl">' + (s.refs || []).map(function(x){ return '<tr><td>' + esc(x.host) + '</td><td class="n">' + x.n + '</td></tr>'; }).join('') + '</table><b>기기</b> <span class="muted small">방문 기준</span><table class="stat-tbl">' + (s.devices || []).map(function(x){ return '<tr><td>' + esc(x.device) + '</td><td class="n">' + x.n + '</td></tr>'; }).join('') + '</table></div></div>';
       h += '<p class="muted small">방문 = 한 사람(기기)이 하루에 여러 번 들어와도 1번. 방문자 = 기간 중 같은 사람은 1명. 화면 열람 = 누른 화면 수.</p>';
       h += '<p class="muted small">IP 주소와 회원 정보는 남기지 않습니다. 방문 기록은 1년 뒤 자동으로 지워집니다.</p>';
@@ -282,6 +326,26 @@
           return '<tr' + (a.allowed ? '' : ' class="acc-row-no"') + '><td>' + PGS.when(a.created_at) + '</td><td>' + who + '</td><td>' + (RNL[a.role] || esc(a.role)) + '</td><td>' + (a.allowed ? '허용' : '<span class="acc-no">차단</span>') + '</td><td>' + esc(a.device || '') + '</td></tr>'; }).join('') + '</table>';
       h += '<p class="muted small">관리자 화면(/admin/)을 열 때마다 연 계정·시각·기기를 남깁니다(같은 계정이 1분 안에 다시 열면 1번). 관리자가 아닌 계정이나 로그인하지 않은 사람이 열면 빨간색 <b>차단</b>으로 표시되며, 화면 내용은 보이지 않습니다. IP는 남기지 않고 1년 뒤 자동으로 지워집니다.</p></div>';
       body().innerHTML = h;
+      // 2026-12-06 많이 본 화면 펼치기 · 게시글별 집계 분류 고르기
+      (function(){
+        var S2 = document.getElementById('sx-css');
+        if (!S2) { S2 = document.createElement('style'); S2.id = 'sx-css'; S2.textContent = '.sx-wrap{overflow-x:auto}.sx-tbl,.sx-art{min-width:640px}.sx-tbl th,.sx-art th{font-size:12px;color:var(--sub);font-weight:600;text-align:left;white-space:nowrap}.sx-tbl th.n,.sx-art th.n{text-align:right}'
+          + '.sx-row.sx-more{cursor:pointer}.sx-arr{display:inline-block;width:12px;color:var(--sub)}.sx-row.open .sx-arr{transform:rotate(90deg)}.sx-sub td{font-size:13px;color:var(--sub);padding-left:22px}.sx-sub td a{color:inherit}'
+          + '.sx-barh{min-width:130px;white-space:nowrap}.sx-bar{display:inline-block;width:90px;height:8px;background:var(--line,#eee);border-radius:4px;vertical-align:middle;overflow:hidden}.sx-bar i{display:block;height:100%;background:var(--main)}.sx-barh small{color:var(--sub)}'
+          + '.sx-chips{margin:8px 0}.sx-cat{width:auto;min-width:420px;margin-bottom:10px}.sx-cat th{font-size:12px;color:var(--sub);font-weight:600;text-align:left;padding-right:18px}.sx-cat th.n{text-align:right}.sx-cat td{padding-right:18px}.sx-art td{font-size:13px;vertical-align:top}.sx-art td.t{min-width:220px}.sx-art td.d{white-space:nowrap;color:var(--sub)}.sx-art .cat{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:var(--line,#eee);white-space:nowrap}.sx-hours .vcol span{font-size:10px}';
+          document.head.appendChild(S2); }
+        Array.prototype.forEach.call(document.querySelectorAll('.sx-row.sx-more'), function(tr){ tr.onclick = function(e){ if (e.target.closest('a')) return; var open = !tr.classList.contains('open'); tr.classList.toggle('open', open);
+          Array.prototype.forEach.call(document.querySelectorAll('.sx-sub[data-p="' + tr.getAttribute('data-i') + '"]'), function(r){ r.hidden = !open; }); }; });
+        var cur = '', shown = 30, tb = document.getElementById('sx-art-body');
+        function draw(){ if (!tb) return; var L = ART.filter(function(a){ return !cur || a.cat === cur; });
+          tb.innerHTML = L.slice(0, shown).map(function(a, i){ var href = root.replace(/\/$/, '') + (a.kind === 'a' ? '/article.html?id=' : '/post.html?id=') + a.id;
+            return '<tr><td class="n">' + (i + 1) + '</td><td class="t"><a href="' + href + '">' + esc(a.title || ('(' + a.id + '번)')) + '</a>' + (a.author ? ' <span class="muted small">' + esc(a.author) + '</span>' : '') + '</td><td><span class="cat">' + esc(CATN[a.cat] || a.cat) + '</span></td><td class="d">' + (a.pub || '') + '</td><td class="n"><b>' + a.pv + '</b></td><td class="n">' + a.uv + '</td><td class="n">' + a.today + '</td><td class="n">' + a.mobile + '%</td><td class="d">' + (a.first_at || '') + '</td><td class="d">' + (a.last_at || '') + '</td></tr>'; }).join('') || '<tr><td colspan="10" class="muted">이 기간에 열린 글이 없습니다.</td></tr>';
+          var mp = document.querySelector('.sx-morep'); if (mp) mp.hidden = L.length <= shown; }
+        draw();
+        Array.prototype.forEach.call(document.querySelectorAll('.sx-chips button'), function(b){ b.onclick = function(){ cur = b.getAttribute('data-c'); shown = 30;
+          Array.prototype.forEach.call(document.querySelectorAll('.sx-chips button'), function(x){ x.classList.toggle('on', x === b); }); draw(); }; });
+        var mb = document.getElementById('sx-art-more'); if (mb) mb.onclick = function(){ shown += 50; draw(); };
+      })();
       if (!document.getElementById('vbars-css2')) { var st = document.createElement('style'); st.id = 'vbars-css2';
         st.textContent = '.vbars{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:24px 2px 2px;margin-top:8px}'
           + '.vbars .vcol{flex:1 0 auto;display:flex;flex-direction:column;align-items:stretch;text-align:center}'
