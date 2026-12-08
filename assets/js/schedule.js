@@ -109,7 +109,8 @@
       h += '<div class="sch-tabs">' + [['today','하루'],['week','주간'],['month','월간']].map(function(t){
         return '<button data-v="' + t[0] + '"' + (st.v === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>';
       h += '<div class="sch-nav"><button data-m="-1">◀</button><strong>' + title() + '</strong><button data-m="1">▶</button>'
-        + (st.d !== ymd(kst()) ? '<button data-today="1" class="small">오늘로</button>' : '') + '</div>';
+        + (st.d !== ymd(kst()) ? '<button data-today="1" class="small">오늘로</button>' : '')
+        + '<button data-pick="1" class="small pk-open">날짜·월 찾기</button></div>';
       h += '<div class="chips">' + [''].concat(KINDS).map(function(k){
         return '<button data-k="' + k + '"' + (st.k === k ? ' class="on"' : '') + '>' + (k || '전체') + '</button>'; }).join('') + '</div>';
       if (regions.length) h += '<div class="chips reg-chips">' + [''].concat(regions).map(function(r){
@@ -196,6 +197,68 @@
     if (window.PGS_AUTOLINK) PGS_AUTOLINK(m.querySelector('.modal-box'));
   }
 
+  // 특정일·특정월 찾기 (2026-12-08 사용자 "특정일 검색을 할 수 있게 만들어줘", "특정월도")
+  // 브라우저 기본 달력(OS 글꼴로 그려짐) 대신 사이트가 직접 그리는 달력 (글꼴은 페이지 글꼴 Pretendard 그대로)
+  var pk = null;
+  function pkOpen(){
+    var d = parse(st.d);
+    pk = { y: d.getFullYear(), m: d.getMonth(), cnt: {}, key: '' };
+    var m = document.createElement('div');
+    m.className = 'modal'; m.id = 'sch-pk';
+    m.innerHTML = '<div class="modal-box pk-box"></div>';
+    m.addEventListener('click', function(ev){
+      if (ev.target === m || ev.target.classList.contains('modal-x')) { pkClose(); return; }
+      var b = ev.target.closest('button'); if (!b || !pk) return;
+      if (b.hasAttribute('data-py')) { pk.y += +b.getAttribute('data-py'); pkDraw(); pkCount(); }
+      else if (b.hasAttribute('data-pm')) { pk.m = +b.getAttribute('data-pm'); pkDraw(); pkCount(); }
+      else if (b.hasAttribute('data-pd')) { st.v = 'today'; st.d = b.getAttribute('data-pd'); pkClose(); load(); }
+      else if (b.hasAttribute('data-pmonth')) { st.v = 'month'; st.d = ymd(new Date(pk.y, pk.m, 1)); pkClose(); load(); }
+    });
+    document.body.appendChild(m);
+    document.addEventListener('keydown', pkKey);
+    pkDraw(); pkCount();
+  }
+  function pkKey(ev){ if (ev.key === 'Escape') pkClose(); }
+  function pkClose(){ var el = document.getElementById('sch-pk'); if (el) el.remove(); pk = null; document.removeEventListener('keydown', pkKey); }
+  function pkDraw(){
+    var box2 = document.querySelector('#sch-pk .pk-box'); if (!box2 || !pk) return;
+    var y = pk.y, mo = pk.m, today = ymd(kst());
+    var h = '<button class="modal-x" aria-label="닫기">×</button><h3>날짜·월 찾기</h3>'
+      + '<div class="pk-year"><button data-py="-1" aria-label="이전 해">◀</button><strong>' + y + '년</strong><button data-py="1" aria-label="다음 해">▶</button></div>'
+      + '<div class="pk-months">';
+    for (var i = 0; i < 12; i++) h += '<button data-pm="' + i + '"' + (i === mo ? ' class="on"' : '') + '>' + (i+1) + '월</button>';
+    h += '</div><div class="pk-mhead"><strong>' + y + '년 ' + (mo+1) + '월</strong><button data-pmonth="1">이 달 전체 일정 보기</button></div>'
+      + '<div class="pk-cal">' + WD.map(function(w, i){ return '<span class="wd' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</span>'; }).join('');
+    var first = new Date(y, mo, 1), last = new Date(y, mo+1, 0).getDate();
+    for (var k = 0; k < first.getDay(); k++) h += '<span></span>';
+    for (var dd = 1; dd <= last; dd++) {
+      var ds = ymd(new Date(y, mo, dd)), wd = new Date(y, mo, dd).getDay(), c = pk.cnt[ds] || 0;
+      var cls = [wd === 0 ? 'sun' : wd === 6 ? 'sat' : '', ds === today ? 'td' : '', (ds === st.d && st.v === 'today') ? 'sel' : ''].filter(Boolean).join(' ');
+      h += '<button data-pd="' + ds + '"' + (cls ? ' class="' + cls + '"' : '') + ' aria-label="' + label(ds) + (c ? ' 대회·연습 ' + c + '건' : '') + '">' + dd + (c ? '<i>' + c + '건</i>' : '') + '</button>';
+    }
+    h += '</div><p class="muted pk-help">날짜를 누르면 그날 일정, "이 달 전체 일정 보기"를 누르면 그 달 일정을 봅니다. 숫자 아래는 그날 대회·연습 건수입니다.</p>';
+    box2.innerHTML = h;
+  }
+  function pkCount(){
+    if (!pk) return;
+    var y = pk.y, mo = pk.m, a = ymd(new Date(y, mo, 1)), b = ymd(new Date(y, mo+1, 0)), key = a;
+    pk.key = key;
+    sb.from('events').select('kind,starts_on,ends_on').neq('kind', '접수')
+      .lte('starts_on', b)
+      .or('ends_on.gte.' + a + ',and(ends_on.is.null,starts_on.gte.' + a + ')')
+      .limit(1000)
+      .then(function(res){
+        if (!pk || pk.key !== key || res.error) return;
+        var cnt = {};
+        (res.data || []).forEach(function(e){
+          var s = e.starts_on < a ? a : e.starts_on, en = e.ends_on && e.ends_on > e.starts_on ? e.ends_on : e.starts_on;
+          if (en > b) en = b;
+          for (var d = parse(s); ymd(d) <= en; d = add(d, 1)) { var k = ymd(d); cnt[k] = (cnt[k] || 0) + 1; }
+        });
+        pk.cnt = cnt; pkDraw();
+      });
+  }
+
   box.addEventListener('click', function(ev){
     var t = ev.target.closest('button,a.ev-title');
     if (!t) return;
@@ -208,6 +271,7 @@
     if (t.hasAttribute('data-v')) { st.v = t.getAttribute('data-v'); load(); }
     else if (t.hasAttribute('data-m')) move(+t.getAttribute('data-m'));
     else if (t.hasAttribute('data-today')) { st.d = ymd(kst()); load(); }
+    else if (t.hasAttribute('data-pick')) pkOpen();
     else if (t.hasAttribute('data-k')) { st.k = t.getAttribute('data-k'); render(); }
     else if (t.hasAttribute('data-r')) { st.r = t.getAttribute('data-r'); render(); }
   });
