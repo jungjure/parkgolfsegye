@@ -47,7 +47,7 @@
       + '<button type="button" class="sbtn kakao" data-p="kakao">' + ICON.kakao + '카카오로 시작하기</button>'
       + '<button type="button" class="sbtn naver" data-p="naver">' + ICON.naver + '네이버로 시작하기</button>'
       + '<button type="button" class="sbtn google" data-p="google">' + ICON.google + '구글로 시작하기</button>'
-      + '<p class="sns-note">따로 입력할 것 없이 바로 로그인됩니다. 처음이시면 자동으로 회원가입이 되며, 시작하면 <a href="' + root + 'privacy.html">개인정보처리방침</a>에 동의하고 만 14세 이상임을 확인한 것으로 봅니다.</p>';
+      + '<p class="sns-note">따로 입력할 것 없이 바로 로그인됩니다. 처음이시면 자동으로 회원가입이 되며, 시작하면 <a href="' + root + 'terms.html">이용약관</a>과 <a href="' + root + 'privacy.html">개인정보처리방침</a>에 동의하고 만 14세 이상임을 확인한 것으로 봅니다.</p>';
     host.addEventListener('click', function(e){
       var b = e.target.closest('.sbtn'); if (!b) return;
       start(b.getAttribute('data-p'));

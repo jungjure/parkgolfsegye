@@ -62,7 +62,7 @@
     + '<div class="frow">' + fi('등록번호', co.pressNo) + fi('등록연월일', co.pressDate) + fi('제호', co.title) + fi('발행인', co.publisher) + fi('편집인', co.editor) + fi('청소년보호책임자', co.youthOfficer) + '</div>'
     + '<div class="frow">' + fi('발행소', co.pubOffice) + fi('발행연월일', co.pubDate) + '</div>'
     + '<div class="frow">' + fi('대표이사', co.ceo) + fi('사업자등록번호', co.bizNo) + fi('팩스', co.fax) + fi('이메일', co.email) + '</div>'
-    + '<div class="frow"><a href="' + root + 'privacy.html"><b>개인정보처리방침</b></a><span class="fi">Copyright © 파크골프세계 주식회사. All rights reserved.</span></div>'
+    + '<div class="frow"><a href="' + root + 'terms.html">이용약관</a><a href="' + root + 'privacy.html"><b>개인정보처리방침</b></a><span class="fi">Copyright © 파크골프세계 주식회사. All rights reserved.</span></div>'
     + '</div></footer>';
 
   // 로그인 상태 표시: 로그인 전 = 로그인·회원가입, 로그인 후 = 별명·마이페이지·(관리자)·로그아웃
