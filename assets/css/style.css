@@ -375,3 +375,28 @@ body.embed main.wrap .talk+p{margin:6px 0 0;line-height:1.4}
 /* 2026-12-02 일정 자세히 보기 창의 카카오톡·밴드 공유 단추 */
 .ev-share{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid #e3e8e4}
 .ev-share .btn{display:inline-flex;align-items:center;gap:6px}
+
+/* 일정 날짜·월 찾기 달력 (2026-12-08, schedule.js pkOpen) */
+.pk-box{max-width:420px}
+.pk-year{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}
+.pk-year strong{font-size:18px}
+.pk-year button,.pk-months button,.pk-cal button,.pk-mhead button{border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;color:var(--text);font-family:inherit}
+.pk-year button{padding:4px 12px}
+.pk-months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 14px}
+.pk-months button{padding:8px 0;font-size:14px}
+.pk-months button.on{background:var(--main);border-color:var(--main);color:#fff}
+.pk-mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.pk-mhead strong{font-size:16px}
+.pk-mhead button{border-color:var(--main);background:var(--main);color:#fff;padding:7px 12px;font-size:14px}
+.pk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.pk-cal .wd{text-align:center;font-size:12px;color:var(--sub);padding:2px 0}
+.pk-cal .sun{color:#d33}
+.pk-cal .sat{color:#2a62c9}
+.pk-cal button{height:44px;padding:0 0 10px;font-size:15px;position:relative;border-color:transparent}
+.pk-cal button:hover{border-color:var(--main)}
+.pk-cal button.td{border-color:var(--main);font-weight:700}
+.pk-cal button.sel{background:var(--main);border-color:var(--main);color:#fff}
+.pk-cal button i{position:absolute;left:0;right:0;bottom:3px;font-style:normal;font-size:10px;color:var(--main)}
+.pk-cal button.sel i{color:#fff}
+.pk-help{font-size:13px;margin:10px 0 0}
+.sch-nav .pk-open{border-color:var(--main);color:var(--main);font-weight:600}
