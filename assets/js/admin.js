@@ -310,7 +310,9 @@
         + '<p class="muted small">글을 누르면 그 글이 열립니다. 처음 열림·마지막 열림은 이 기간 안에서의 시각입니다. 오늘일정 글은 하루 전 새벽에 미리 올라가므로 게시일 전날부터 열릴 수 있습니다.</p></div>';
       // 시간대별
       var HR = {}; (D.hours || []).forEach(function(x){ HR[x.h] = x.pv; }); var hMax = Math.max.apply(null, Object.keys(HR).map(function(k){ return HR[k]; }).concat([1]));
-      h += '<div class="grid2"><div class="card"><b>시간대별 화면 열람</b> <span class="muted small">최근 ' + sdays + '일 합계</span><div class="vbars pv sx-hours">' + Array.apply(null, Array(24)).map(function(_, i){ var n = HR[i] || 0; return '<div class="vcol" style="min-width:22px" title="' + i + '시 ' + n + '번"><em>' + n + '</em><i style="height:' + Math.max(2, Math.round(n / hMax * 120)) + 'px"></i><span>' + i + '</span></div>'; }).join('') + '</div></div>'
+      h += '<div class="grid2"><div class="card"><b>시간대별 화면 열람</b> <span class="muted small">최근 ' + sdays + '일 합계</span><div class="vbars pv sx-hours">' + Array.apply(null, Array(24)).map(function(_, i){ var n = HR[i] || 0; return '<div class="vcol" style="min-width:22px" title="' + i + '시 ' + n + '번"><em>' + n + '</em><i style="height:' + Math.max(2, Math.round(n / hMax * 120)) + 'px"></i><span>' + i + '</span></div>'; }).join('') + '</div>'
+        // 2026-12-08 사용자 "오늘의 화면열람시간을 저녁 23:59:59초에 저장을 매일하는거야 그래서 데이타를 볼 수 있도록": 7일 합계 아래 오늘(실시간) 시간대별 + 매일 23:59:59 저장값 보기 (admin_stats_hours, 029)
+        + '<div id="sx-day" class="sx-day"><p class="muted small">오늘 시간대별 화면 열람을 불러오는 중…</p></div></div>'
         + '<div class="card"><b>들어온 곳</b> <span class="muted small">방문 기준 (그날 처음 들어온 곳)</span><table class="stat-tbl">' + (s.refs || []).map(function(x){ return '<tr><td>' + esc(x.host) + '</td><td class="n">' + x.n + '</td></tr>'; }).join('') + '</table><b>기기</b> <span class="muted small">방문 기준</span><table class="stat-tbl">' + (s.devices || []).map(function(x){ return '<tr><td>' + esc(x.device) + '</td><td class="n">' + x.n + '</td></tr>'; }).join('') + '</table></div></div>';
       h += '<p class="muted small">방문 = 한 사람(기기)이 하루에 여러 번 들어와도 1번. 방문자 = 기간 중 같은 사람은 1명. 화면 열람 = 누른 화면 수.</p>';
       h += '<p class="muted small">IP 주소와 회원 정보는 남기지 않습니다. 방문 기록은 1년 뒤 자동으로 지워집니다.</p>';
@@ -346,6 +348,7 @@
           Array.prototype.forEach.call(document.querySelectorAll('.sx-chips button'), function(x){ x.classList.toggle('on', x === b); }); draw(); }; });
         var mb = document.getElementById('sx-art-more'); if (mb) mb.onclick = function(){ shown += 50; draw(); };
       })();
+      hourDay();
       if (!document.getElementById('vbars-css2')) { var st = document.createElement('style'); st.id = 'vbars-css2';
         st.textContent = '.vbars{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:24px 2px 2px;margin-top:8px}'
           + '.vbars .vcol{flex:1 0 auto;display:flex;flex-direction:column;align-items:stretch;text-align:center}'
@@ -356,6 +359,43 @@
           + '#adm-access{margin-top:16px}.acc-tbl th{text-align:left;font-size:13px;color:var(--sub);font-weight:600;padding:6px 8px 6px 0}.acc-tbl td{padding:6px 8px 6px 0}.acc-no{color:#d32f2f;font-weight:700}.acc-row-no td{background:#fdecec}';
         document.head.appendChild(st); }
       ['vbars', 'vbars-pv'].forEach(function(id){ var vb = document.getElementById(id); if (vb) vb.scrollLeft = vb.scrollWidth; }); // 가장 최근 날짜가 보이게
+    });
+  }
+
+  /* 오늘 시간대별 화면 열람 (2026-12-08 사용자 "오늘의 화면열람시간을 저녁 23:59:59초에 저장을 매일하는거야 그래서 데이타를 볼 수 있도록 만드는거지")
+     오늘 = 0시부터 지금까지 실시간, 지난 날 = 매일 23:59:59에 서버(pg_cron pgs_hourly_snap)가 저장한 값 (stats_hourly_snap). 관리자 기기는 빠짐. */
+  var hDay = null;
+  function hourDay(){
+    var box = document.getElementById('sx-day'); if (!box) return;
+    if (!document.getElementById('sx-day-css')) { var st2 = document.createElement('style'); st2.id = 'sx-day-css';
+      st2.textContent = '.sx-day{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}.sx-day .sx-dnav{margin:8px 0 6px}.sx-day .sx-dnav button[disabled]{opacity:.35;cursor:default}'
+        + '.sx-day .sx-sum{font-size:14px;margin:4px 0 0}.sx-day .vcol.fut i{opacity:.15}.sx-day .vcol.fut em{color:var(--sub);font-weight:400}.sx-day .vcol.now span{color:var(--main);font-weight:700}.sx-day .vcol.now i{box-shadow:0 0 0 2px #f5b400}'
+        + '.sx-day details{margin-top:10px}.sx-day summary{cursor:pointer;font-size:14px;color:var(--sub)}.sx-day .sx-saved button{text-decoration:none;color:var(--main);font-weight:600;padding:0}.sx-day .sx-saved tr.on td{background:#eef6f0}';
+      document.head.appendChild(st2); }
+    sb.rpc('admin_stats_hours', { p_day: hDay }).then(function(r){
+      if (r.error || !r.data) { box.innerHTML = '<p class="form-msg err">시간대별 기록을 불러오지 못했습니다.</p>'; return; }
+      var X = r.data, H = X.hours || [], live = X.mode === 'live', nowH = +String(X.now || '').slice(11, 13);
+      function wk(ds){ var n = new Date(Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10))).getUTCDay(); return '<small class="wd' + n + '">(' + '일월화수목금토'.charAt(n) + ')</small>'; }
+      function md(ds){ return (+ds.slice(5, 7)) + '/' + (+ds.slice(8, 10)); }
+      var SD = X.saved_days || [], list = [X.today].concat(SD.map(function(x){ return x.d; }).filter(function(d){ return d !== X.today; }));
+      list.sort().reverse(); var ix = list.indexOf(X.day), prev = list[ix + 1], next = ix > 0 ? list[ix - 1] : null;
+      var tot = H.reduce(function(t, x){ return t + x.pv; }, 0), mx = Math.max.apply(null, H.map(function(x){ return x.pv; }).concat([1]));
+      var top = H.slice().sort(function(a, b){ return b.pv - a.pv; })[0];
+      var note = live ? '오늘 0시 ~ 지금 ' + String(X.now).slice(11, 16) + ' 실시간 · 매일 23:59:59에 자동 저장'
+        : X.mode === 'saved' ? (X.src === 'auto' ? X.saved_at + ' 자동 저장' : '지난 방문 기록에서 계산해 저장 (23:59:59 자동 저장은 12/8부터)')
+        : '저장값이 없어 방문 기록에서 계산';
+      var hh = '<b>' + (live ? '오늘' : md(X.day)) + ' 시간대별 화면 열람</b> ' + (live ? '' : wk(X.day) + ' ') + '<span class="muted small">' + note + '</span>'
+        + '<div class="chips sx-dnav"><button type="button" data-hday="' + (prev || '') + '"' + (prev ? '' : ' disabled') + '>◀ 전날</button>'
+        + '<button type="button" data-hday="today"' + (live ? ' class="on"' : '') + '>오늘 (실시간)</button>'
+        + '<button type="button" data-hday="' + (next && next !== X.today ? next : 'today') + '"' + (next ? '' : ' disabled') + '>다음 날 ▶</button></div>'
+        + '<p class="sx-sum">화면 열람 <b>' + tot + '</b>번 · 방문자 <b>' + (X.day_uv || 0) + '</b>명' + (top && top.pv ? ' · 가장 많은 시간 <b>' + top.h + '시</b> (' + top.pv + '번)' : '') + '</p>'
+        + '<div class="vbars sx-hours sx-dbars">' + H.map(function(x){ var fut = live && x.h > nowH, cur = live && x.h === nowH;
+            return '<div class="vcol' + (fut ? ' fut' : '') + (cur ? ' now' : '') + '" style="min-width:22px" title="' + x.h + '시 화면 열람 ' + x.pv + '번 · 방문자 ' + x.uv + '명' + (cur ? ' (지금)' : '') + '"><em>' + (fut ? '' : x.pv) + '</em><i style="height:' + Math.max(2, Math.round(x.pv / mx * 120)) + 'px"></i><span>' + x.h + '</span></div>'; }).join('') + '</div>'
+        + '<details' + (hDay ? ' open' : '') + '><summary>저장된 날 ' + SD.length + '일 보기</summary><table class="stat-tbl sx-saved"><tr><th>날짜</th><th class="n">화면 열람</th><th>저장</th></tr>'
+        + SD.map(function(x){ return '<tr' + (x.d === X.day ? ' class="on"' : '') + '><td><button type="button" data-hday="' + x.d + '">' + x.d + '</button> ' + wk(x.d) + '</td><td class="n">' + x.pv + '</td><td class="small muted">' + (x.src === 'auto' ? '23:59:59 자동' : '지난 기록 계산') + '</td></tr>'; }).join('')
+        + '</table></details>';
+      box.innerHTML = hh;
+      box.onclick = function(e){ var b = e.target.closest('button[data-hday]'); if (!b || b.disabled || !b.dataset.hday) return; hDay = b.dataset.hday === 'today' ? null : b.dataset.hday; hourDay(); };
     });
   }
 
