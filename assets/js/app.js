@@ -7,7 +7,7 @@
   if (EMBED) { document.body.classList.add('embed'); var bt = document.createElement('base'); bt.target = '_top'; document.head.appendChild(bt); }
   var MENU = [
     ['schedule','대회 일정','schedule.html'],
-    ['results','대회 결과','results.html'],   // 2026-12-09 사용자 "대회결과 메뉴를 대회일정 옆에 만들어줘"
+    // ['results','대회 결과','results.html'],   // 2026-12-09 사용자 "대회결과 메뉴를 대회일정 옆에 만들어줘" -> 2026-12-10 "메뉴에서 대회결과를 대회일정 안에 넣어줘"로 맨 위 메뉴에서 빼고 대회 일정 안의 탭(SUBTABS)으로 옮김
     ['venues','구장 정보','venues.html'],
     ['news','뉴스','news.html'],
     ['course','입문강좌','course.html'],
@@ -34,7 +34,7 @@
     + '<a class="talk-pill' + (page === 'talk' ? ' on' : '') + '" href="' + root + 'talk.html" title="파크톡">' + TALK_SVG + '파크톡</a></div>'
     + '</div></div>'
     + '<header class="site-header"><div class="inner">'
-    + '<nav class="nav" aria-label="메뉴">' + NAV.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page ? ' class="on"' : '') + '>' + m[1] + '</a>'; }).join('') + '</nav>'
+    + '<nav class="nav" aria-label="메뉴">' + NAV.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page || (m[0] === 'schedule' && page === 'results') ? ' class="on"' : '') + '>' + m[1] + '</a>'; }).join('') + '</nav>'
     + '<div class="user-box" id="user-box"></div>'
     + '</div>'
     + '<div class="menu-info"><time>' + todayTxt + '</time>'
@@ -44,6 +44,17 @@
     + '<button type="submit" aria-label="검색"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></form>'
     + '<a class="nl-btn" id="nl-btn" href="' + root + 'signup.html">뉴스레터 받기</a>'
     + '</div></header>';
+
+  // 대회 일정 안의 탭: 대회 일정 | 대회 결과 (2026-12-10 사용자 "메뉴에서 대회결과를 대회일정 안에 넣어줘")
+  var SUBTABS = { schedule: [['schedule','대회 일정','schedule.html'],['results','대회 결과','results.html']] };
+  Object.keys(SUBTABS).forEach(function(k){
+    var list = SUBTABS[k];
+    if (EMBED || !list.some(function(m){ return m[0] === page; })) return;
+    var mainEl = document.querySelector('main'); if (!mainEl) return;
+    var tb = document.createElement('nav'); tb.className = 'page-tabs'; tb.setAttribute('aria-label', list[0][1] + ' 하위 메뉴');
+    tb.innerHTML = list.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page ? ' class="on" aria-current="page"' : '') + '>' + m[1] + '</a>'; }).join('');
+    mainEl.insertBefore(tb, mainEl.firstChild);
+  });
 
   // 최근 편집: 가장 최근에 실린 기사 시각
   if (window.sb && head) {
