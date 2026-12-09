@@ -7,6 +7,7 @@
   if (EMBED) { document.body.classList.add('embed'); var bt = document.createElement('base'); bt.target = '_top'; document.head.appendChild(bt); }
   var MENU = [
     ['schedule','대회 일정','schedule.html'],
+    ['results','대회 결과','results.html'],   // 2026-12-09 사용자 "대회결과 메뉴를 대회일정 옆에 만들어줘"
     ['venues','구장 정보','venues.html'],
     ['news','뉴스','news.html'],
     ['course','입문강좌','course.html'],
