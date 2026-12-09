@@ -104,6 +104,9 @@ h1{font-size:24px;margin:8px 0 16px}
 .k-연습라운딩 .tag{background:#2f6fb5}
 .k-접수 .tag{background:#d9822b}
 .reg{color:var(--sub);border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:12px}
+.reg.ab{color:#fff;background:#1d5fbf;border-color:#1d5fbf;margin-left:4px}
+.chips button[data-k="해외"],.reg-chips button[data-r="해외"]{border-color:#1d5fbf;color:#1d5fbf}
+.chips button[data-k="해외"].on,.reg-chips button[data-r="해외"].on{background:#1d5fbf;color:#fff}
 .ev-date{margin-left:auto;color:var(--sub)}
 .ev-title{color:var(--text);font-weight:600;line-height:1.45}
 .ev-title:hover{color:var(--main)}
