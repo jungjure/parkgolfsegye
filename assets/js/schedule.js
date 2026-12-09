@@ -50,6 +50,9 @@
 
   // 해외 장소는 구글 지도로 보여 줌 (2026-11-27 사용자 "해외는 구글지도를 연결해서 보여줘")
   var ABROAD = /중국|일본|태국|베트남|하이난|웨이하이|오키나와|해외|필리핀|라오스|캄보디아|몽골|대만|타이완|말레이시아|인도네시아|싱가포르|괌|사이판|호주|뉴질랜드|미국|캐나다|하와이|홋카이도|후쿠오카|오사카|도쿄|규슈|큐슈|다낭|나트랑|하노이|호치민|푸꾸옥|파타야|방콕|치앙마이|나콘사완|칭다오|청도|상하이|베이징|대련|다롄|하얼빈|연태|옌타이|세부|클락|마닐라|비엔티안|울란바토르/;
+  // 해외 구분 (2026-12-09 사용자 "해외도 구분해서 볼수 있게", "지역단추에도 만들어주고 전체에서도 만들어줘"): 장소(없으면 제목)가 해외면 '해외'
+  function isAbroad(e){ return ABROAD.test(e.place || '') || (!e.place && ABROAD.test(e.title || '')); }
+  var ABTAG = '<span class="reg ab">해외</span>';
   function googleMap(place){
     // 구글에 한국어 이름이 없는 해외 구장 (2026-12-02 사용자 "중국 산둥성 위해 유공도파크골프장을 구글지도로 바꿔줘"): 이름 바꾸는 목록은 navi.js GFIX 한 곳
     var fx = (window.pgnNavi && pgnNavi.gfix && pgnNavi.gfix(place)) || (/유공도/.test(place) ? '刘公岛' : null);
@@ -80,7 +83,7 @@
     var right = e.kind === '접수' ? ('마감 ' + short(e.ends_on || e.starts_on)) : dateText(e);
     return '<div class="ev k-' + esc(e.kind) + '">'
       + '<div class="ev-top"><span class="tag">' + esc(tag) + '</span>'
-      + (e.region ? '<span class="reg">' + esc(e.region) + '</span>' : '')
+      + (e.region ? '<span class="reg">' + esc(e.region) + '</span>' : '') + (isAbroad(e) ? ABTAG : '')
       + '<span class="ev-date">' + right + '</span></div>'
       + '<a href="#" class="ev-title" data-id="' + e.id + '">' + esc(e.title) + '</a>'
       + placeLinks(e)
@@ -100,10 +103,14 @@
     return best;
   }
   function render(){
-    var list = rows.filter(function(e){ return (!st.k || e.kind === st.k) && (!st.r || e.region === st.r); });
+    var list = rows.filter(function(e){
+      var okK = !st.k || (st.k === '해외' ? isAbroad(e) : e.kind === st.k);
+      var okR = !st.r || (st.r === '해외' ? isAbroad(e) : e.region === st.r);
+      return okK && okR; });
     var regions = [];
     rows.forEach(function(e){ if (e.region && regions.indexOf(e.region) < 0) regions.push(e.region); });
     regions.sort();
+    if (rows.some(isAbroad)) regions.push('해외');
     var h = '';
     if (!compact) {
       h += '<div class="sch-tabs">' + [['today','하루'],['week','주간'],['month','월간']].map(function(t){
@@ -111,7 +118,7 @@
       h += '<div class="sch-nav"><button data-m="-1">◀</button><strong>' + title() + '</strong><button data-m="1">▶</button>'
         + (st.d !== ymd(kst()) ? '<button data-today="1" class="small">오늘로</button>' : '')
         + '<button data-pick="1" class="small pk-open">날짜·월 찾기</button></div>';
-      h += '<div class="chips">' + [''].concat(KINDS).map(function(k){
+      h += '<div class="chips">' + [''].concat(KINDS, ['해외']).map(function(k){
         return '<button data-k="' + k + '"' + (st.k === k ? ' class="on"' : '') + '>' + (k || '전체') + '</button>'; }).join('') + '</div>';
       if (regions.length) h += '<div class="chips reg-chips">' + [''].concat(regions).map(function(r){
         return '<button data-r="' + esc(r) + '"' + (st.r === r ? ' class="on"' : '') + '>' + (r ? esc(r) : '전 지역') + '</button>'; }).join('') + '</div>';
@@ -170,7 +177,7 @@
     var m = document.createElement('div');
     m.className = 'modal';
     m.innerHTML = '<div class="modal-box"><button class="modal-x" aria-label="닫기">×</button>'
-      + '<div class="ev-top"><span class="tag">' + esc(e.kind) + '</span>' + (e.region ? '<span class="reg">' + esc(e.region) + '</span>' : '') + '</div>'
+      + '<div class="ev-top"><span class="tag">' + esc(e.kind) + '</span>' + (e.region ? '<span class="reg">' + esc(e.region) + '</span>' : '') + (isAbroad(e) ? ABTAG : '') + '</div>'
       + '<h3>' + esc(e.title) + '</h3>'
       + '<p><b>날짜</b> ' + label(e.starts_on) + (e.ends_on && e.ends_on !== e.starts_on ? ' ~ ' + label(e.ends_on) : '') + '</p>'
       + (e.place ? '<p><b>장소</b></p>' + placeLinks(e) : '')
