@@ -170,7 +170,8 @@
 
   // 공유 (2026-11-25): 각 화면 제목 옆 [공유] → 카카오톡 공유 / 밴드 공유 / 주소 복사
   var KAKAO_JS = '329814625fa8441db2871c2b10da8efa';
-  var SHARE_PAGES = /^(home|schedule|venues|news|course|article|column|board|post|join|talk|privacy)$/;
+  // 2026-12-10 사용자 "대회 일정 / 대회 결과 / 대회 현황 페이지별로 공유버튼 만들어줘": results·status 추가
+  var SHARE_PAGES = /^(home|schedule|results|status|venues|news|course|article|column|board|post|join|talk|privacy)$/;
   var SHARE_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
   var isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   function loadKakao(){
@@ -193,7 +194,7 @@
     // 그림 아래 한 줄 설명 (2026-11-26 사용자 "하단에는 글 하나를 기술해줘"): 메뉴별 소개, 기사·글은 본문 첫 부분
     var LINE = { home: '파크골프 대회 일정·구장 정보·소식을 한곳에서', schedule: '전국 파크골프 대회·접수 일정을 한눈에', venues: '전국 파크골프장 위치와 이용 정보',
       news: '오늘의 파크골프 소식', course: '처음 시작하는 분을 위한 파크골프 입문강좌', column: '독자가 쓰는 파크골프 이야기', board: '파크골프 동호인 자유게시판',
-      join: '함께 칠 분을 찾는 조인게시판', talk: '파크골프 동호인 실시간 대화방', privacy: '파크골프세계 개인정보처리방침' };
+      results: '전국 파크골프 대회 결과·우승 소식', status: '지역·파크골프장별 파크골프 대회 현황', join: '함께 칠 분을 찾는 조인게시판', talk: '파크골프 동호인 실시간 대화방', privacy: '파크골프세계 개인정보처리방침' };
     var desc = LINE[key] || LINE.home;
     if (page === 'article' || page === 'post') {
       var body = document.querySelector('main #post-body, main #article .art-body, main .art-body');
