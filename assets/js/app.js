@@ -34,7 +34,7 @@
     + '<a class="talk-pill' + (page === 'talk' ? ' on' : '') + '" href="' + root + 'talk.html" title="파크톡">' + TALK_SVG + '파크톡</a></div>'
     + '</div></div>'
     + '<header class="site-header"><div class="inner">'
-    + '<nav class="nav" aria-label="메뉴">' + NAV.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page || (m[0] === 'schedule' && page === 'results') ? ' class="on"' : '') + '>' + m[1] + '</a>'; }).join('') + '</nav>'
+    + '<nav class="nav" aria-label="메뉴">' + NAV.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page || (m[0] === 'schedule' && (page === 'results' || page === 'status')) ? ' class="on"' : '') + '>' + m[1] + '</a>'; }).join('') + '</nav>'
     + '<div class="user-box" id="user-box"></div>'
     + '</div>'
     + '<div class="menu-info"><time>' + todayTxt + '</time>'
@@ -46,7 +46,8 @@
     + '</div></header>';
 
   // 대회 일정 안의 탭: 대회 일정 | 대회 결과 (2026-12-10 사용자 "메뉴에서 대회결과를 대회일정 안에 넣어줘")
-  var SUBTABS = { schedule: [['schedule','대회 일정','schedule.html'],['results','대회 결과','results.html']] };
+  // 2026-12-10 사용자 "대회일정메뉴에서 대회현황을 만들고 지역 파크골프장 경기명을 리스팅해줘": 대회 현황 탭(status.html) 추가
+  var SUBTABS = { schedule: [['schedule','대회 일정','schedule.html'],['results','대회 결과','results.html'],['status','대회 현황','status.html']] };
   Object.keys(SUBTABS).forEach(function(k){
     var list = SUBTABS[k];
     if (EMBED || !list.some(function(m){ return m[0] === page; })) return;
