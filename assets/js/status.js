@@ -70,34 +70,12 @@
   }
 
   var q0 = new URLSearchParams(location.search);
-  var st = { p: q0.get('p') || '', r: q0.get('r') || '', q: (q0.get('q') || '').trim().slice(0, 40) };
+  var st = { y: q0.get('y') || '', p: q0.get('p') || '', r: q0.get('r') || '', q: (q0.get('q') || '').trim().slice(0, 40) };
   var all = [];
+  function yearOf(e){ return e.starts_on.slice(0, 4); }
 
-  function render(){
-    var q = st.q.replace(/\s+/g, '').toLowerCase();
-    var byP = all.filter(function(e){
-      var end = e.ends_on && e.ends_on > e.starts_on ? e.ends_on : e.starts_on;
-      if (st.p === 'up') return end >= TODAY;
-      if (st.p === 'end') return end < TODAY;
-      return true;
-    });
-    var cnt = {}; byP.forEach(function(e){ cnt[e._r] = (cnt[e._r] || 0) + 1; });
-    var regs = ORDER.filter(function(r){ return cnt[r]; }).concat(Object.keys(cnt).filter(function(r){ return ORDER.indexOf(r) < 0; }));
-    if (st.r && !cnt[st.r]) st.r = '';
-    var list = byP.filter(function(e){
-      if (st.r && e._r !== st.r) return false;
-      if (q && (e.title + ' ' + (e.place || '')).replace(/\s+/g, '').toLowerCase().indexOf(q) < 0) return false;
-      return true;
-    });
-
-    var h = '<div class="chips cs-chips">' + [['','전체'],['up','예정·진행 중'],['end','끝난 대회']].map(function(p){
-      return '<button type="button" data-p="' + p[0] + '"' + (st.p === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="chips cs-chips">' + [''].concat(regs).map(function(r){
-      return '<button type="button" data-r="' + esc(r) + '"' + (st.r === r ? ' class="on"' : '') + '>' + (r ? esc(r) + ' <span>' + cnt[r] + '</span>' : '전 지역') + '</button>'; }).join('') + '</div>';
-    h += '<form class="cs-find" role="search"><input type="search" id="cs-q" placeholder="대회 이름·구장 이름으로 찾기" value="' + esc(st.q) + '" aria-label="대회 현황 찾기"><button class="btn" type="submit">찾기</button>'
-      + (st.q ? '<button class="btn line" type="button" data-clear="1">전체 보기</button>' : '') + '</form>';
-
-    // 지역 -> 구장 -> 대회
+  // 표 하나 (지역 -> 구장 -> 대회)
+  function table(list, regs){
     var groups = {}, venCnt = 0;
     list.forEach(function(e){
       var g = groups[e._r] || (groups[e._r] = { order: [], v: {} });
@@ -108,10 +86,7 @@
       g.v[key].evs.push(e);
     });
     var regKeys = regs.filter(function(r){ return groups[r]; });
-    h += '<p class="muted small cs-sum">' + (st.q ? '\'' + esc(st.q) + '\' 찾은 결과 · ' : '') + '대회 ' + list.length + '건 · 파크골프장 ' + venCnt + '곳 · 지역 ' + regKeys.length + '곳</p>';
-    if (!list.length) { h += '<p class="muted card">해당하는 대회가 없습니다.</p>'; box.innerHTML = h; saveUrl(); return; }
-
-    h += '<table class="cs-tbl"><thead><tr><th class="cs-r">지역</th><th class="cs-v">파크골프장</th><th class="cs-e">경기명</th><th class="cs-d">날짜</th></tr></thead><tbody>';
+    var h = '<table class="cs-tbl"><thead><tr><th class="cs-r">지역</th><th class="cs-v">파크골프장</th><th class="cs-e">경기명</th><th class="cs-d">날짜</th></tr></thead><tbody>';
     regKeys.forEach(function(r){
       var g = groups[r];
       g.order.sort(function(a, b){ return g.v[a].name.localeCompare(g.v[b].name, 'ko'); });
@@ -131,20 +106,66 @@
       });
     });
     h += '</tbody></table>';
+    return { html: h, ven: venCnt, reg: regKeys.length };
+  }
+
+  function render(){
+    var q = st.q.replace(/\s+/g, '').toLowerCase();
+    // 2026-12-10 사용자 "년도별로도 정리되게 해줘": 연도 단추(대회 시작일 기준) + '전체 연도'면 연도마다 따로 묶어 보여 줌
+    var ycnt = {}; all.forEach(function(e){ var y = yearOf(e); ycnt[y] = (ycnt[y] || 0) + 1; });
+    var years = Object.keys(ycnt).sort();
+    if (st.y && !ycnt[st.y]) st.y = '';
+    var byP = all.filter(function(e){
+      if (st.y && yearOf(e) !== st.y) return false;
+      var end = e.ends_on && e.ends_on > e.starts_on ? e.ends_on : e.starts_on;
+      if (st.p === 'up') return end >= TODAY;
+      if (st.p === 'end') return end < TODAY;
+      return true;
+    });
+    var cnt = {}; byP.forEach(function(e){ cnt[e._r] = (cnt[e._r] || 0) + 1; });
+    var regs = ORDER.filter(function(r){ return cnt[r]; }).concat(Object.keys(cnt).filter(function(r){ return ORDER.indexOf(r) < 0; }));
+    if (st.r && !cnt[st.r]) st.r = '';
+    var list = byP.filter(function(e){
+      if (st.r && e._r !== st.r) return false;
+      if (q && (e.title + ' ' + (e.place || '')).replace(/\s+/g, '').toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+
+    var h = '<div class="chips cs-chips cs-years">' + [''].concat(years).map(function(y){
+      return '<button type="button" data-y="' + y + '"' + (st.y === y ? ' class="on"' : '') + '>' + (y ? y + '년 <span>' + ycnt[y] + '</span>' : '전체 연도') + '</button>'; }).join('') + '</div>';
+    h += '<div class="chips cs-chips">' + [['','전체'],['up','예정·진행 중'],['end','끝난 대회']].map(function(p){
+      return '<button type="button" data-p="' + p[0] + '"' + (st.p === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="chips cs-chips">' + [''].concat(regs).map(function(r){
+      return '<button type="button" data-r="' + esc(r) + '"' + (st.r === r ? ' class="on"' : '') + '>' + (r ? esc(r) + ' <span>' + cnt[r] + '</span>' : '전 지역') + '</button>'; }).join('') + '</div>';
+    h += '<form class="cs-find" role="search"><input type="search" id="cs-q" placeholder="대회 이름·구장 이름으로 찾기" value="' + esc(st.q) + '" aria-label="대회 현황 찾기"><button class="btn" type="submit">찾기</button>'
+      + (st.q ? '<button class="btn line" type="button" data-clear="1">전체 보기</button>' : '') + '</form>';
+
+    var allT = table(list, regs);
+    h += '<p class="muted small cs-sum">' + (st.y ? st.y + '년 · ' : '') + (st.q ? '\'' + esc(st.q) + '\' 찾은 결과 · ' : '') + '대회 ' + list.length + '건 · 파크골프장 ' + allT.ven + '곳 · 지역 ' + allT.reg + '곳</p>';
+    if (!list.length) { h += '<p class="muted card">해당하는 대회가 없습니다.</p>'; box.innerHTML = h; saveUrl(); return; }
+    var ys = years.filter(function(y){ return list.some(function(e){ return yearOf(e) === y; }); });
+    if (st.y || ys.length < 2) h += allT.html;
+    else ys.forEach(function(y){
+      var part = list.filter(function(e){ return yearOf(e) === y; }), t = table(part, regs);
+      h += '<h2 class="cs-y">' + y + '년 <span>대회 ' + part.length + '건 · 파크골프장 ' + t.ven + '곳 · 지역 ' + t.reg + '곳</span></h2>' + t.html;
+    });
     box.innerHTML = h;
     saveUrl();
   }
   function saveUrl(){
     var p = new URLSearchParams();
+    if (st.y) p.set('y', st.y);
     if (st.p) p.set('p', st.p);
     if (st.r) p.set('r', st.r);
     if (st.q) p.set('q', st.q);
     history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
   }
+
   box.addEventListener('submit', function(e){ e.preventDefault(); var i = document.getElementById('cs-q'); st.q = (i && i.value || '').trim().slice(0, 40); render(); });
   box.addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
-    if (b.hasAttribute('data-p')) { st.p = b.getAttribute('data-p'); render(); }
+    if (b.hasAttribute('data-y')) { st.y = b.getAttribute('data-y'); render(); }
+    else if (b.hasAttribute('data-p')) { st.p = b.getAttribute('data-p'); render(); }
     else if (b.hasAttribute('data-r')) { st.r = b.getAttribute('data-r'); render(); }
     else if (b.hasAttribute('data-clear')) { st.q = ''; render(); }
   });
