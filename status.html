@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대회 현황 - 파크골프세계</title>
+<meta name="description" content="전국 파크골프 대회를 지역·파크골프장·경기명으로 한눈에 봅니다.">
+<meta property="og:site_name" content="파크골프세계">
+<meta property="og:type" content="website">
+<meta property="og:title" content="대회 현황 - 파크골프세계">
+<meta property="og:description" content="지역·파크골프장별 파크골프 대회 현황">
+<meta property="og:url" content="https://parkgolfsegye.co.kr/status.html">
+<meta property="og:image" content="https://parkgolfsegye.co.kr/assets/img/og_link.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon-192.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261210st">
+<style>
+/* 2026-12-10 사용자 "대회일정메뉴에서 대회현황을 만들고 지역 파크골프장 경기명을 리스팅해줘" (글꼴은 style.css 의 Pretendard 를 그대로 씀) */
+.cs-chips{margin:6px 0}
+.cs-chips button span{font-size:12px;opacity:.75;margin-left:2px}
+.cs-find{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.cs-find input{flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.cs-tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:15px}
+.cs-tbl th{background:#f2f6f3;color:#0b4d32;font-weight:700;text-align:left;padding:10px 12px;border-bottom:2px solid var(--main);white-space:nowrap}
+.cs-tbl td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.cs-tbl td.cs-r,.cs-tbl td.cs-v{border-right:1px solid var(--line)}
+.cs-tbl td.cs-r{width:84px;background:#fafcfb}
+.cs-tbl td.cs-r strong{display:block;font-size:16px;color:#0b4d32}
+.cs-tbl td.cs-r span,.cs-tbl td.cs-v span{display:block;font-size:12px;color:var(--sub);margin-top:2px}
+.cs-tbl td.cs-v{width:30%}
+.cs-tbl td.cs-e a{color:inherit}
+.cs-tbl td.cs-e a:hover{color:var(--main);text-decoration:underline}
+.cs-tbl td.cs-d{width:150px;white-space:nowrap;color:var(--sub);font-size:14px}
+.cs-tbl td.cs-d em{font-style:normal;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:2px}
+.cs-tbl tr.done td.cs-e,.cs-tbl tr.done td.cs-d{opacity:.6}
+.cs-tbl tr[data-first] td{border-top:2px solid #cfdcd4}
+@media (max-width:640px){
+  .cs-tbl,.cs-tbl tbody,.cs-tbl tr,.cs-tbl td{display:block;width:auto}
+  .cs-tbl thead{display:none}
+  .cs-tbl{border:0;background:none}
+  .cs-tbl td{border:0;padding:0}
+  .cs-tbl td.cs-r{width:auto;background:none;margin:18px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--main);border-right:0}
+  .cs-tbl td.cs-r strong,.cs-tbl td.cs-r span{display:inline;margin-left:6px}
+  .cs-tbl td.cs-r strong{margin-left:0}
+  .cs-tbl td.cs-v{width:auto;border-right:0;margin:10px 0 2px;padding:6px 10px;background:#f2f6f3;border-radius:6px}
+  .cs-tbl td.cs-e{padding:6px 10px 0}
+  .cs-tbl td.cs-d{width:auto;padding:0 10px 6px;border-bottom:1px solid var(--line);font-size:13px}
+  .cs-tbl tr[data-first] td{border-top:0}
+}
+</style>
+</head>
+<body data-page="status" data-root="">
+<div id="site-header"></div>
+<main class="wrap">
+  <h1>대회 현황</h1>
+  <p class="muted">대회 일정에 올라온 대회를 지역 · 파크골프장 · 경기명으로 모았습니다. 경기명을 누르면 그 대회 일정을 봅니다. (접수·연습라운딩은 빼고 대회만)</p>
+  <div id="cstat"></div>
+</main>
+<div id="site-footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js?v=20261124m"></script>
+<script src="assets/js/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/app.js?v=20261210cs"></script>
+<script src="assets/js/navi.js?v=20261202k"></script>
+<script src="assets/js/status.js?v=20261210cs"></script>
+</body>
+</html>
