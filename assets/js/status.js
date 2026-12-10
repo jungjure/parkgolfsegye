@@ -149,12 +149,15 @@
     else if (b.hasAttribute('data-clear')) { st.q = ''; render(); }
   });
 
+  // 2026-12-10 사용자 "파크골프교실, 시범운영, 휴장, 구장운영안내 연수는 대회현황에서 항상 빼줘": 경기가 아닌 일정은 제목으로 거름
+  // (교실 = 파크골프교실·가족교실 등, 연수 = 지도자 연수 등. 인천 '연수구'는 빼지 않음)
+  var SKIP = /교실|시범\s*운영|휴장|운영\s*안내|연수(?!구)/;
   function load(){
     sb.from('events').select('id,kind,title,starts_on,ends_on,region,place')
       .eq('kind', '대회').order('starts_on').limit(5000)
       .then(function(r){
         if (r.error) { box.innerHTML = '<p class="muted">대회 현황을 불러오지 못했습니다.</p>'; return; }
-        all = (r.data || []).filter(function(e){ return e.starts_on; });
+        all = (r.data || []).filter(function(e){ return e.starts_on && !SKIP.test(e.title || ''); });
         all.forEach(function(e){ e._r = regionOf(e); e._v = splitPlace(e.place); });
         render();
       });
