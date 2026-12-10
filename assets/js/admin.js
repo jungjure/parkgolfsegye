@@ -34,7 +34,7 @@
       var cards = [['승인 대기 칼럼', v[0], 'pending', v[0] > 0], ['오늘 새 댓글', v[1], 'comments'], ['오늘 새 회원', v[2], 'members'], ['오늘 새 조인글', v[3], ''], ['오늘 새 게시글', v[4], '']];
       var sync = (v[8].data || []).map(function(s){ return (s.kind === 'apply' ? '일정' : '기사') + ' ' + PGS.when(s.created_at) + ' (' + esc(s.note) + (s.rows_upserted != null ? ', ' + s.rows_upserted + '건' : '') + ')'; }).join(' / ');
       body().innerHTML = '<div class="adm-cards">' + cards.map(function(c){
-        return '<a class="adm-card' + (c[3] ? ' warn' : '') + '" href="' + (c[2] ? '#' + c[2] : (c[0].indexOf('조인') >= 0 ? root + 'join.html' : root + 'board.html')) + '"><span>' + c[0] + '</span><b>' + c[1] + '</b></a>'; }).join('') + '</div>'
+        return '<a class="adm-card' + (c[3] ? ' warn' : '') + '" href="' + (c[2] ? '#' + c[2] : (c[0].indexOf('조인') >= 0 ? root + 'join.html' : '#uploads')) + '"' + (c[0] === '오늘 새 게시글' ? ' data-ukgo="게시글"' : '') + '><span>' + c[0] + '</span><b>' + c[1] + '</b></a>'; }).join('') + '</div>'
         + '<div class="card small"><p>전체 회원 <b>' + v[5] + '</b>명 · 기사 <b>' + v[6] + '</b>건 · 좌표 없는 구장 <b>' + v[7] + '</b>곳</p>'
         + '<p class="muted">최근 자동 가져오기: ' + (sync || '기록 없음') + '</p></div>';
     });
@@ -451,8 +451,11 @@
       PGS.nicks(ids).then(function(nk){
         var kinds = ['뉴스','독자칼럼','자유게시판','조인','댓글','파크톡','일정','유튜브'];
         var count = {}; items.forEach(function(i){ count[i.k] = (count[i.k] || 0) + 1; });
-        var list = upKind ? items.filter(function(i){ return i.k === upKind; }) : items;
+        var isPost = function(i){ return i.k === '독자칼럼' || i.k === '자유게시판'; };
+        var list = upKind === '게시글' ? items.filter(isPost) : upKind ? items.filter(function(i){ return i.k === upKind; }) : items;
+        var nPost = items.filter(isPost).length;
         var h = '<div class="chips"><button data-uk=""' + (!upKind ? ' class="on"' : '') + '>전체 ' + items.length + '</button>'
+          + (nPost ? '<button data-uk="게시글"' + (upKind === '게시글' ? ' class="on"' : '') + '>게시글(칼럼·자유) ' + nPost + '</button>' : '')
           + kinds.filter(function(k){ return count[k]; }).map(function(k){ return '<button data-uk="' + k + '"' + (upKind === k ? ' class="on"' : '') + '>' + k + ' ' + count[k] + '</button>'; }).join('') + '</div>';
         if (!list.length) h += '<p class="card muted">이 날 올라온 것이 없습니다.</p>';
         else h += '<ul class="posts">' + list.map(function(i, n){
@@ -472,6 +475,13 @@
     if (n === 0) upDay = kday(new Date());
     else { var q = upDay.split('-'); upDay = kday(new Date(Date.UTC(+q[0], +q[1]-1, +q[2] + n, 3))); }
     uploads();
+  });
+
+  // 2026-12-10 사용자 "오늘 새 게시글이 클릭을 해도 무엇인지 나오지 않아": 오늘 요약의 '오늘 새 게시글' 카드를 누르면 자유게시판 목록 대신 오늘 업로드현황에서 오늘 올라온 독자칼럼·자유게시판 글만 보여 줌
+  box.addEventListener('click', function(ev){
+    var a = ev.target.closest('[data-ukgo]'); if (!a) return;
+    upKind = a.getAttribute('data-ukgo'); upDay = kday(new Date());
+    if (location.hash === '#uploads') { ev.preventDefault(); route(); }
   });
 
   function route(){
