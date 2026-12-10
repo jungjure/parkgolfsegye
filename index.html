@@ -22,15 +22,18 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon-192.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/css/style.css?v=20261209rs">
+<style>
+.home-h1{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.hg-main > .ptitle{justify-content:flex-end;margin:0 0 6px}
+</style>
 </head>
 <body data-page="home" data-root="">
 <div id="site-header"></div>
 <main class="wrap home-wide">
 <div class="hg">
 <div class="hg-main">
-  <h1>파크골프세계</h1>
-  <p class="muted">파크골프 소식, 대회 일정, 구장 정보를 한곳에서 봅니다.</p>
-  <p class="muted" style="font-size:13px">홈페이지 주소: parkgolfsegye.co.kr · 파크골프세계.com · 파크골프.org</p>
+  <!-- 2026-12-10 사용자 "이건 삭제해줘": 화면에 보이던 제목(파크골프세계)·소개 2줄(한곳에서 봅니다 / 홈페이지 주소)을 지움. 제목은 검색·화면낭독용으로만 남기고 화면에서는 숨김, 공유 단추는 오른쪽에 둠 -->
+  <h1 class="home-h1">파크골프세계</h1>
   <section class="home-sec"><h2>오늘의 대회 일정</h2><div id="sched" data-compact="1"></div></section>
   <section class="home-sec"><h2>최신 뉴스</h2><div id="news" data-compact="1"></div></section>
 </div>
