@@ -17,7 +17,7 @@
   function md(iso){ var d = kst(iso); return (d.getMonth()+1) + '.' + d.getDate(); }
   function title(a){ return a.category === '오늘일정' ? a.title.replace(/^(\d{4})-(\d{2})-(\d{2}) 파크골프일정$/, function(m, y, mo, dd){ return (+mo) + '월 ' + (+dd) + '일 전국 파크골프 일정'; }) : a.title; }
   function row(a, i, today){
-    return '<li><a href="' + root + 'article.html?id=' + a.id + '">'
+    return '<li><a href="' + root + 'articles/' + a.id + '.html">'
       + '<span class="tn-no">' + (i + 1) + '</span>'
       + '<span class="tn-t">' + esc(title(a)) + '</span>'
       + '<span class="tn-m">' + esc(a.category) + ' · ' + (today ? hm(when(a)) : md(a.published_at)) + '</span>'
@@ -36,7 +36,7 @@
       var older = rows.filter(function(a){ return !ids[a.id]; }).slice(0, Math.max(0, 10 - today.length));
       var h = '<div class="tn-head"><b>오늘의 뉴스</b><span>' + (now.getMonth()+1) + '월 ' + now.getDate() + '일 (' + WD[now.getDay()] + ')</span></div>';
       var top = today[0] || older[0];
-      if (top && top.cover_url) h += '<a class="tn-top" href="' + root + 'article.html?id=' + top.id + '"><img src="' + esc(top.cover_url) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>';
+      if (top && top.cover_url) h += '<a class="tn-top" href="' + root + 'articles/' + top.id + '.html"><img src="' + esc(top.cover_url) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>';
       if (today.length) h += '<ol class="tn-list">' + today.slice(0, 12).map(function(a, i){ return row(a, i, true); }).join('') + '</ol>';
       else h += '<p class="muted tn-none">오늘 올라온 기사가 아직 없습니다.</p>';
       if (older.length) h += '<div class="tn-sub">최근 뉴스</div><ol class="tn-list tn-old">' + older.map(function(a, i){ return row(a, i, false); }).join('') + '</ol>';

@@ -36,7 +36,7 @@ window.PGS_COMMENTS = function(type, id){
   }
   function form(){
     var f = document.getElementById('cmt-form');
-    if (!me.user) { f.innerHTML = '<p class="muted small card"><a href="' + root + 'login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search) + '">로그인</a>하면 댓글을 쓸 수 있습니다.</p>'; return; }
+    if (!me.user) { f.innerHTML = '<p class="muted small card"><a href="' + root + 'login.html?next=' + encodeURIComponent(location.pathname.replace(/^\/+/, '') + location.search) + '">로그인</a>하면 댓글을 쓸 수 있습니다.</p>'; return; }
     f.innerHTML = '<form class="cmt-new"><textarea name="body" maxlength="1000" rows="3" placeholder="댓글을 남겨 주세요 (욕설·광고는 지워질 수 있습니다)" required></textarea><button class="btn" type="submit">등록</button></form>';
     f.querySelector('form').addEventListener('submit', function(e){
       e.preventDefault();
@@ -52,7 +52,7 @@ window.PGS_COMMENTS = function(type, id){
   wrap.addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.rx) {
-      if (!me.user) { location.href = root + 'login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search); return; }
+      if (!me.user) { location.href = root + 'login.html?next=' + encodeURIComponent(location.pathname.replace(/^\/+/, '') + location.search); return; }
       var cur = document.getElementById('rx').dataset.mine, k = b.dataset.rx;
       var p = cur === k ? sb.from('reactions').delete().eq('target_type', type).eq('target_id', id).eq('user_id', me.user.id)
         : sb.from('reactions').upsert({ target_type: type, target_id: id, user_id: me.user.id, kind: k }, { onConflict: 'target_type,target_id,user_id' });

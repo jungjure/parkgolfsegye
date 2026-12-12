@@ -4,7 +4,7 @@
   var page = document.body.getAttribute('data-page'), root = PGS.root, esc = PGS.esc;
   var q = new URLSearchParams(location.search);
   var NAME = { column: '독자칼럼', free: '자유게시판' }, PAGE = { column: 'column.html', free: 'board.html' };
-  function loginUrl(){ return root + 'login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search); }
+  function loginUrl(){ return root + 'login.html?next=' + encodeURIComponent(location.pathname.replace(/^\/+/, '') + location.search); }
 
   /* 목록 */
   if (page === 'column' || page === 'board') {

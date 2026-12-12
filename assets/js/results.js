@@ -15,7 +15,7 @@
   function kdate(iso){ if (!iso) return ''; var d = kd(iso); return d.getFullYear() + '.' + (d.getMonth()+1) + '.' + d.getDate() + ' (' + WD[d.getDay()] + ')'; }
   function ym(iso){ var d = kd(iso); return d.getFullYear() + '년 ' + (d.getMonth()+1) + '월'; }
   function item(a){
-    return '<li class="nw"><a href="' + root + 'article.html?id=' + a.id + '">'
+    return '<li class="nw"><a href="' + root + 'articles/' + a.id + '.html">'
       + (a.cover_url ? '<img class="nw-img" src="' + esc(a.cover_url) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '')
       + '<div class="nw-txt"><span class="nw-cat">대회 결과</span>'
       + '<strong>' + esc(a.title) + '</strong>'
