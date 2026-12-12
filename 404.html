@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// 2026-12-12: 아직 정적 파일이 안 만들어진 새 기사(articles/번호.html)는 예전 기사 화면으로 바로 보여 줌
+(function(){ var m = location.pathname.match(/^\/articles\/(\d+)\.html$/); if (m) location.replace('/article.html?id=' + m[1] + (location.search ? '&' + location.search.slice(1) : '') + location.hash); })();
+</script>
 <title>페이지를 찾을 수 없습니다 - 파크골프세계</title>
 <meta name="description" content="파크골프 대회 일정 · 구장 정보 · 파크골프 소식">
 <meta property="og:site_name" content="파크골프세계">
@@ -31,6 +35,6 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/supabase.js"></script>
 <script src="assets/js/auth.js"></script>
-<script src="assets/js/app.js?v=20261209rs"></script>
+<script src="assets/js/app.js?v=20261212sa"></script>
 </body>
 </html>

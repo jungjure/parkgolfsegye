@@ -15,7 +15,7 @@
     return d.getFullYear() + '.' + (d.getMonth()+1) + '.' + d.getDate() + ' (' + WD[d.getDay()] + ')';
   }
   function item(a){
-    return '<li class="nw"><a href="' + root + 'article.html?id=' + a.id + '">'
+    return '<li class="nw"><a href="' + root + 'articles/' + a.id + '.html">'
       + (a.cover_url ? '<img class="nw-img" src="' + esc(a.cover_url) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '')
       + '<div class="nw-txt"><span class="nw-cat">' + esc(a.category) + '</span>'
       + '<strong>' + esc(a.title) + '</strong>'
@@ -62,8 +62,20 @@
   /* ---- 기사 보기 ---- */
   var art = document.getElementById('article');
   if (art) {
-    if (window.PGS_COMMENTS) PGS_COMMENTS('article', new URLSearchParams(location.search).get('id'));
-    var id = new URLSearchParams(location.search).get('id');
+    // 2026-12-12: 기사별 정적 파일(articles/번호.html)은 body 의 data-article-id 로 번호를 알려 줌.
+    // 옛 주소 article.html?id=번호 로 들어오면 정적 파일이 있을 때 그 주소로 옮김 (검색·공유 주소를 하나로 모음).
+    // 아직 파일이 안 만들어진 새 기사(최대 1시간)는 옮기지 않고 지금처럼 이 화면에서 보여 줌.
+    var qs0 = new URLSearchParams(location.search);
+    var id = document.body.getAttribute('data-article-id') || qs0.get('id');
+    if (!document.body.getAttribute('data-article-id') && id && /^\d+$/.test(id) && !qs0.has('embed') && window.fetch) {
+      var to = root + 'articles/' + id + '.html';
+      fetch(to, { method: 'HEAD', cache: 'no-store' }).then(function(r){
+        if (!r.ok) return;
+        qs0.delete('id'); var rest = qs0.toString();
+        location.replace(to + (rest ? '?' + rest : '') + location.hash);
+      }).catch(function(){});
+    }
+    if (window.PGS_COMMENTS) PGS_COMMENTS('article', id);
     if (!id) { art.innerHTML = '<p class="muted">기사를 찾을 수 없습니다.</p>'; return; }
     sb.from('articles').select('*').eq('id', id).maybeSingle().then(function(r){
       var a = r.data;

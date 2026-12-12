@@ -1,4 +1,4 @@
-name: RSS·사이트맵 갱신
+name: RSS·사이트맵·기사 페이지 갱신
 on:
   schedule:
     - cron: '30 * * * *'
@@ -6,6 +6,12 @@ on:
     - cron: '5 21 * * *'
     - cron: '15 21 * * *'
   workflow_dispatch:
+  # 기사 발행·수정 즉시 반영용 신호 (Supabase 웹훅 등에서 POST /repos/jungjure/parkgolfsegye/dispatches, event_type: articles)
+  repository_dispatch:
+    types: [articles]
+concurrency:
+  group: feed
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -16,14 +22,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: node scripts/build-articles.mjs
       - run: node scripts/build-feed.mjs
       - run: node scripts/build-course.mjs
       - run: node scripts/build-newsvideo.mjs
       - run: |
-          if [ -n "$(git status --porcelain rss.xml sitemap.xml assets/course.json assets/newsvideo.json)" ]; then
+          if [ -n "$(git status --porcelain articles rss.xml sitemap.xml assets/course.json assets/newsvideo.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add -A articles
             git add rss.xml sitemap.xml assets/course.json assets/newsvideo.json
-            git commit -m "RSS·사이트맵·입문강좌·뉴스영상 자동 갱신"
+            git commit -m "RSS·사이트맵·기사 페이지·입문강좌·뉴스영상 자동 갱신"
             git push
           fi

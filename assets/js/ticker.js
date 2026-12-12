@@ -41,7 +41,7 @@
   function vids(){ return sb.from('yt_videos').select('video_id,title,published_at').order('published_at', { ascending: false }); }
   function cols(){ return sb.from('posts').select('id,title,created_at').eq('board', 'column').eq('status', 'published').order('created_at', { ascending: false }); }
   function mix(a, v, c){
-    var o = ((a && a.data) || []).map(function(x){ return { t: x.created_at, cat: x.category || '뉴스', title: x.title, href: root + 'article.html?id=' + encodeURIComponent(x.id) }; })
+    var o = ((a && a.data) || []).map(function(x){ return { t: x.created_at, cat: x.category || '뉴스', title: x.title, href: root + 'articles/' + encodeURIComponent(x.id) + '.html' }; })
       .concat(((c && c.data) || []).map(function(x){ return { t: x.created_at, cat: '독자칼럼', col: 1, title: x.title, href: root + 'post.html?id=' + encodeURIComponent(x.id) }; }))
       .concat(((v && v.data) || []).map(function(x){ return { t: x.published_at, cat: '유튜브', yt: 1, title: x.title, href: 'https://www.youtube.com/watch?v=' + encodeURIComponent(x.video_id) }; }));
     return o.sort(function(p, q){ return new Date(q.t) - new Date(p.t); });
