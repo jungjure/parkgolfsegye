@@ -61,10 +61,12 @@
     var k = st.k.trim();
     var list = rows.filter(function(v){ return (!st.s || v.sido === st.s) && (!st.g || v.sigungu === st.g) && (!k || hit(v, k)); });
     var h = '<div class="vn-search"><input id="vq" type="search" placeholder="구장 이름이나 지역으로 찾기" value="' + esc(st.k) + '"></div>';
-    h += '<div class="chips">' + [''].concat(sidos).map(function(s){ return '<button data-s="' + esc(s) + '"' + (st.s === s ? ' class="on"' : '') + '>' + (s ? esc(s) : '전국') + '</button>'; }).join('') + '</div>';
-    if (gus.length) h += '<div class="chips reg-chips">' + [''].concat(gus).map(function(g){ return '<button data-g="' + esc(g) + '"' + (st.g === g ? ' class="on"' : '') + '>' + (g ? esc(g) : '전체') + '</button>'; }).join('') + '</div>';
+    /* 2026-12-13 구장 수 숫자 표시 (사용자 "구장정보에도 몇개인지 숫자로 넣어줘") */
+    var cS = {}, cG = {}; rows.forEach(function(v){ cS[v.sido] = (cS[v.sido] || 0) + 1; if (v.sido === st.s) cG[v.sigungu] = (cG[v.sigungu] || 0) + 1; });
+    h += '<div class="chips">' + [''].concat(sidos).map(function(s){ return '<button data-s="' + esc(s) + '"' + (st.s === s ? ' class="on"' : '') + '>' + (s ? esc(s) : '전국') + '<span class="vn-cnt">' + (s ? cS[s] : rows.length) + '</span></button>'; }).join('') + '</div>';
+    if (gus.length) h += '<div class="chips reg-chips">' + [''].concat(gus).map(function(g){ return '<button data-g="' + esc(g) + '"' + (st.g === g ? ' class="on"' : '') + '>' + (g ? esc(g) : '전체') + '<span class="vn-cnt">' + (g ? cG[g] : cS[st.s]) + '</span></button>'; }).join('') + '</div>';
     if (isEd) h += '<div class="vadm-bar"><b>관리자</b><button type="button" class="btn sm" data-a="add">+ 구장 추가</button><span class="muted small">카드마다 [수정]·[삭제]가 보입니다. 다른 사람에게는 보이지 않습니다.</span></div>' + (editing === 'new' ? vform({ sido: st.s, sigungu: st.g, info: {} }) : '');
-    h += '<p class="muted small">' + list.length + '곳</p>';
+    h += '<p class="vn-count"><b>' + (st.s ? esc(st.s) + (st.g ? ' ' + esc(st.g) : '') : '전국') + (k ? ' · "' + esc(k) + '"' : '') + ' 파크골프장 ' + list.length + '곳</b>' + ((st.s || k) ? ' <span class="muted small">(전국 ' + rows.length + '곳)</span>' : '') + '</p>';
     h += list.length ? '<div class="evs">' + list.slice(0, 700).map(function(v){ return editing === v.id ? vform(v) : card(v); }).join('') + '</div>' : '<p class="muted card">찾는 구장이 없습니다.</p>';
     if (list.length > 700) h += '<p class="muted small">700곳까지 보여 드립니다. 지역을 골라 주세요.</p>';
     box.innerHTML = h;
