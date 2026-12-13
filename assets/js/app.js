@@ -55,6 +55,9 @@
     var mainEl = document.querySelector('main'); if (!mainEl) return;
     var tb = document.createElement('nav'); tb.className = 'page-tabs'; tb.setAttribute('aria-label', list[0][1] + ' 하위 메뉴');
     tb.innerHTML = list.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page ? ' class="on" aria-current="page"' : '') + '>' + m[1] + '</a>'; }).join('');
+    // 2026-12-13 사용자 "구장 정보 지도로 보기 옆에 수정중입니다. 이용하시려면 다시한번 확인해 주세요. 를 넣어줘 빨간글씨로": 하위 메뉴 옆 빨간 안내 (지우려면 SUBNOTE에서 그 줄을 지움)
+    var SUBNOTE = { venues: '수정중입니다. 이용하시려면 다시한번 확인해 주세요.' };
+    if (SUBNOTE[k]) { tb.style.flexWrap = 'wrap'; tb.style.alignItems = 'center'; tb.innerHTML += '<span class="sub-note" style="color:#d32f2f;font-size:15px;font-weight:600;padding:6px 10px">' + esc(SUBNOTE[k]) + '</span>'; }
     mainEl.insertBefore(tb, mainEl.firstChild);
   });
 
