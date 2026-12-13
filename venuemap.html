@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>구장 지도 - 파크골프세계</title>
+<meta name="description" content="전국 파크골프장을 지도에서 한눈에 보고 길안내를 엽니다.">
+<meta property="og:site_name" content="파크골프세계">
+<meta property="og:type" content="website">
+<meta property="og:title" content="구장 지도 - 파크골프세계">
+<meta property="og:description" content="전국 파크골프장을 지도로 보기">
+<meta property="og:url" content="https://parkgolfsegye.co.kr/venuemap.html">
+<meta property="og:image" content="https://parkgolfsegye.co.kr/assets/img/og_link.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon-192.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261209rs">
+<link rel="stylesheet" href="assets/css/leaflet.css?v=20261213a">
+<style>
+/* 구장 정보 > 지도로 보기 (2026-12-13 사용자 "전국구장정보를 지도로 표시해주고 구장정보의 하위메뉴에 지도로 보기 로 넣어줘") */
+.vm-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.vm-bar input{flex:1 1 220px;max-width:420px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.vm-bar .btn{white-space:nowrap}
+.vm-cnt{color:var(--sub);font-size:14px;margin:0 0 8px}
+#vmap{height:68vh;min-height:420px;border:1px solid var(--line);border-radius:10px;z-index:0}
+.leaflet-container{font-family:'Pretendard Variable',Pretendard,'Noto Sans KR',sans-serif!important;font-size:14px}
+.vm-pop b{display:block;font-size:16px;margin:0 0 4px;color:var(--text)}
+.vm-pop .r{color:var(--sub);font-size:13px;margin:0 0 4px}
+.vm-pop .l{margin:6px 0 0;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.vm-pop .mapbtn{font-size:13px;padding:3px 9px;margin:0;text-decoration:none}
+.vm-pop .more{font-size:13px}
+.vm-list{margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.vm-list button{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;color:var(--text)}
+.vm-list button:hover{border-color:var(--main)}
+.vm-list small{color:var(--sub);display:block}
+.vm-me{width:14px;height:14px;border-radius:50%;background:#1d5fbf;border:3px solid #fff;box-shadow:0 0 0 2px #1d5fbf}
+@media (max-width:640px){#vmap{height:62vh;min-height:360px}}
+</style>
+</head>
+<body data-page="venuemap" data-root="">
+<div id="site-header"></div>
+<main class="wrap">
+  <h1>전국 구장 지도</h1>
+  <p class="muted small">전국 파크골프장을 지도에 표시했습니다. 점을 누르면 구장 정보가 나오고, 네이버·카카오 버튼을 누르면 자동차 길안내가 열립니다.</p>
+  <div class="vm-bar"><input id="vmq" type="search" placeholder="구장 이름이나 지역으로 찾기"><button type="button" class="btn line" id="vmMe">내 위치</button></div>
+  <div class="chips" id="vmChips"></div>
+  <p class="vm-cnt" id="vmCnt">구장을 불러오는 중입니다…</p>
+  <div id="vmap" role="region" aria-label="전국 파크골프장 지도"></div>
+  <h2 class="sec" id="vmLh" hidden>지도에 보이는 구장</h2>
+  <ul class="vm-list" id="vmList"></ul>
+</main>
+<div id="site-footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js?v=20261124m"></script>
+<script src="assets/js/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/app.js?v=20261213vm"></script>
+<script src="assets/js/navi.js?v=20261202k"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="assets/js/venuemap.js?v=20261213a"></script>
+</body>
+</html>
