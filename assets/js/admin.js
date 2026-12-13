@@ -433,7 +433,7 @@
       rng(sb.from('joins').select('id,title,place,author_id,created_at')),
       rng(sb.from('comments').select('id,target_type,target_id,body,author_id,author_name,is_hidden,created_at')),
       rng(sb.from('talk_messages').select('id,room,user_id,body,created_at')),
-      rng(sb.from('events').select('id,title,kind,source,created_at')),
+      rng(sb.from('events').select('id,title,kind,source,starts_on,created_at')),
       js('assets/course.json'), js('assets/newsvideo.json'),
       sb.from('profiles').select('id').eq('role', 'admin')
     ]).then(function(v){
@@ -445,7 +445,8 @@
       (v[2].data || []).forEach(function(j){ items.push({ t: j.created_at, k: '조인', tag: '조인', title: j.title || j.place || '조인글', href: root + 'join.html', w: who(j.author_id) }); });
       (v[3].data || []).forEach(function(c){ items.push({ t: c.created_at, k: '댓글', tag: '댓글', title: String(c.body || '').slice(0, 80), href: c.target_type === 'article' ? root + 'article.html?id=' + c.target_id : c.target_type === 'post' ? root + 'post.html?id=' + c.target_id : '#comments', w: who(c.author_id, c.author_name), note: c.is_hidden ? '숨김' : '' }); });
       (v[4].data || []).forEach(function(m){ items.push({ t: m.created_at, k: '파크톡', tag: '파크톡', title: String(m.body || '').slice(0, 80), href: root + 'talk.html', w: who(m.user_id) }); });
-      (v[5].data || []).forEach(function(e){ items.push({ t: e.created_at, k: '일정', tag: e.kind || '일정', title: e.title, href: root + 'schedule.html', w: who(null, e.source ? '자동 가져오기' : '') }); });
+      // 2026-12-13 사용자 "오늘 업로드현황에서 대회일정을 클릭하면 그대회가 띄워지게 항상": 일정 줄은 schedule.html?d=시작일&e=일정번호 로 걸어 그 일정 자세히 보기 창을 바로 엶
+      (v[5].data || []).forEach(function(e){ items.push({ t: e.created_at, k: '일정', tag: e.kind || '일정', title: e.title, href: root + 'schedule.html' + (e.starts_on ? '?d=' + e.starts_on + '&e=' + e.id : '?e=' + e.id), w: who(null, e.source ? '자동 가져오기' : '') }); });
       [[v[6], '입문강좌'], [v[7], '오늘일정 뉴스']].forEach(function(x){ ((x[0] && x[0].videos) || []).forEach(function(y){ if (y.published && kday(y.published) === upDay) items.push({ t: y.published, k: '유튜브', tag: '유튜브', title: y.title, href: 'https://youtu.be/' + y.id, w: who(null, '유튜브 ' + x[1]), note: '링크' }); }); });
       items.sort(function(a, b){ return new Date(a.t) - new Date(b.t); });
       PGS.nicks(ids).then(function(nk){
