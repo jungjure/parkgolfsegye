@@ -79,7 +79,7 @@
       + (D.length ? '<dl>' + D.map(function(d){ return '<dt>' + esc(d.label) + '</dt><dd>' + plain(d.value) + '</dd>'; }).join('') + '</dl>' : '')
       + '<p class="l"><a class="mapbtn nv" href="' + placeUrl(v, 'naver') + '">네이버 길찾기</a><a class="mapbtn kk" href="' + placeUrl(v, 'kakao') + '">카카오 길찾기</a>'
       + '</p>' + resHtml(v)
-      + '<p class="l"><a class="more" href="' + root + (v._all ? 'venues.html?q=' + encodeURIComponent(v.name) : 'venues.html?t=near') + '">' + (v._all ? '구장 정보 자세히 보기 ›' : '목록에서 자세히 보기 ›') + '</a></p></div>';
+      + '<p class="l"><a class="more" href="' + root + (v._all ? 'venues.html?q=' + encodeURIComponent(v.name) : 'city.html?r=' + REGION) + '">' + (v._all ? '구장 정보 자세히 보기 ›' : '목록에서 자세히 보기 ›') + '</a></p></div>';
   }
   function list(){ return mode === 'me' ? MEV : V.filter(function(v){ return v.lat && v.lng && (filt === 'all' || v[filt]); }); }
   var FL = [['all', '전체'], ['certified', '협회 공인'], ['free', '무료'], ['visitor', '타지역 가능'], ['online', '온라인 예약']];
@@ -141,7 +141,7 @@
       mode = 'me'; setHead(); chips(); decorate(); draw(true);
     });
   }
-  $('nmMe').addEventListener('click', function(){
+  if ($('nmMe')) $('nmMe').addEventListener('click', function(){
     var bt = this, txt = bt.textContent; if (!navigator.geolocation) { alert('이 기기에서는 위치를 확인할 수 없습니다.'); return; }
     bt.disabled = true; bt.textContent = '위치 찾는 중…';
     navigator.geolocation.getCurrentPosition(function(p){
@@ -160,6 +160,6 @@
     regionTitle = R.title ? R.title.replace(/1시간\s*거리의 파크골프장/, '1시간 거리 파크골프장') + ' 지도' : $('nmTitle').textContent;
     regionSub = R.sub ? R.sub.replace(/\{n\}/g, V.length) : $('nmSub').textContent;
     if (mode === 'region' && !ONLYME) { setHead(); chips(); draw(true); }
-    if (q.get('me') === '1' || ONLYME) $('nmMe').click();
+    if ((q.get('me') === '1' || ONLYME) && $('nmMe')) $('nmMe').click();
   });
 })();
