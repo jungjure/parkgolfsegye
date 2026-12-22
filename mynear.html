@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 위치에서 가까운 파크골프장 - 파크골프세계</title>
+<meta name="description" content="지금 있는 곳에서 가까운 전국 파크골프장을 거리순으로 보고 네이버·카카오 길찾기와 예약을 엽니다.">
+<meta property="og:site_name" content="파크골프세계">
+<meta property="og:type" content="website">
+<meta property="og:title" content="내 위치에서 가까운 파크골프장 - 파크골프세계">
+<meta property="og:description" content="내 위치에서 가까운 파크골프장 거리·길찾기·예약">
+<meta property="og:url" content="https://parkgolfsegye.co.kr/mynear.html">
+<meta property="og:image" content="https://parkgolfsegye.co.kr/assets/img/og_link.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon-192.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261209rs">
+<link rel="stylesheet" href="assets/css/leaflet.css?v=20261213a">
+<style>
+/* 구장 정보 > 내 위치 주변 (2026-12-23 사용자 "내위치에서 가까운 파크골프장을 구장정보 루트에 게시해줘"). 화면 코드는 nearmap.js 를 같이 씀 (body data-me="1") */
+.vm-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.vm-cnt{color:var(--sub);font-size:14px;margin:0 0 8px}
+#nmap{height:68vh;min-height:420px;border:1px solid var(--line);border-radius:10px;z-index:0}
+.leaflet-container{font-family:'Pretendard Variable',Pretendard,'Noto Sans KR',sans-serif!important;font-size:14px}
+.vm-pop b{display:block;font-size:16px;margin:0 0 4px;color:var(--text)}
+.vm-pop .r{color:var(--sub);font-size:13px;margin:0 0 4px}
+.vm-pop .l{margin:6px 0 0;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.vm-pop .mapbtn{font-size:13px;padding:3px 9px;margin:0;text-decoration:none}
+.vm-pop .more{font-size:13px}
+.nm-pop dl{margin:6px 0 0;font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.nm-pop dt{color:var(--sub);white-space:nowrap}
+.nm-pop dd{margin:0;color:var(--text)}
+.mapbtn.nm-res{background:#e8f0fe;color:#0b3d91;font-weight:700;text-decoration:none}
+.nm-resrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;margin:6px 0 0;color:var(--text)}
+.nm-it .nm-resrow{margin:0;padding:6px 10px 9px;border-top:1px dashed var(--line)}
+.nm-lb{font-weight:800;color:#0b3d91}
+.nm-resrow .mapbtn{font-size:13px;padding:4px 10px;margin:0;border-radius:6px}
+.nm-ri{color:var(--sub)}
+.nm-km{display:inline-block;color:#fff;border-radius:999px;padding:0 7px;margin-right:6px;font-size:12px;font-weight:700;line-height:20px}
+.nm-no{font-style:normal;color:#d35400;font-weight:700}
+.nm-pin{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;font-family:'Pretendard Variable',Pretendard,'Noto Sans KR',sans-serif}
+.nm-c{position:relative;width:20px;height:20px}
+.nm-c span{display:flex;width:20px;height:20px;border-radius:50%;background:#d32f2f;color:#fff;font-size:12px;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.nm-c b{position:absolute;left:24px;top:0;white-space:nowrap;background:#fff;border:1px solid #d32f2f;color:#d32f2f;border-radius:4px;padding:0 5px;font-size:12px;line-height:18px}
+.nm-cme span{background:#1d5fbf;box-shadow:0 0 0 4px rgba(29,95,191,.25),0 1px 4px rgba(0,0,0,.4)}
+.nm-cme b{border-color:#1d5fbf;color:#1d5fbf}
+.nm-ring{display:block;text-align:center;font-size:12px;font-weight:800;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.nm-list{margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.nm-list .nm-g{grid-column:1/-1;font-weight:800;margin:8px 0 0}
+.nm-it{border:1px solid var(--line);background:#fff;border-radius:8px;display:flex;flex-direction:column}
+.nm-it:hover{border-color:var(--main)}
+.nm-list button{width:100%;flex:1;text-align:left;border:0;background:transparent;border-radius:8px;padding:8px 10px 4px;cursor:pointer;font:inherit;color:var(--text)}
+.nm-go{margin:0;padding:2px 10px 9px;display:flex;gap:6px;flex-wrap:wrap}
+.nm-go .mapbtn{font-size:13px;padding:4px 10px;margin:0;font-weight:700;text-decoration:none;border-radius:6px}
+.nm-list small{color:var(--sub);display:block;margin-top:2px}
+.vm-me{width:14px;height:14px;border-radius:50%;background:#1d5fbf;border:3px solid #fff;box-shadow:0 0 0 2px #1d5fbf}
+@media (max-width:640px){#nmap{height:62vh;min-height:360px}}
+</style>
+</head>
+<body data-page="mynear" data-root="" data-me="1">
+<div id="site-header"></div>
+<main class="wrap">
+  <h1 id="nmTitle">내 위치에서 가까운 파크골프장</h1>
+  <p class="muted small" id="nmSub">기준: 내 현재 위치 · 직선거리 50km 안 (50km 안에 10곳이 안 되면 가까운 10곳)</p>
+  <p class="muted small">지금 있는 곳에서 가까운 전국 파크골프장을 거리순으로 보여 줍니다. 파란 점이 내 위치이고, 구장 점 안의 숫자는 내 위치에서 구장까지의 직선거리(km)입니다. 위치 사용을 물으면 [허용]을 눌러 주세요(휴대폰은 위치(GPS)를 켜 주세요). [네이버 길찾기]·[카카오 길찾기]를 누르면 자동차 길찾기가 열리고, 예약 줄에는 온라인 예약 단추와 예약 전화가 있습니다.</p>
+  <div class="vm-bar"><button type="button" class="btn" id="nmMe">내 위치 찾기</button><a class="btn line" href="nearmap.html?r=daejeon">대전 기준 지도</a><a class="btn line" href="venues.html">구장 정보 목록</a></div>
+  <div class="chips" id="nmChips"></div>
+  <p class="vm-cnt" id="nmCnt">구장을 불러오는 중입니다…</p>
+  <div id="nmap" role="region" aria-label="내 위치에서 가까운 파크골프장 지도"></div>
+  <ul class="nm-list" id="nmList"></ul>
+</main>
+<div id="site-footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js?v=20261124m"></script>
+<script src="assets/js/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/app.js?v=20261223mn"></script>
+<script src="assets/js/navi.js?v=20261202k"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="assets/js/nearmap.js?v=20261223e"></script>
+</body>
+</html>
