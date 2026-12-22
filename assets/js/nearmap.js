@@ -13,6 +13,8 @@
   var root = document.body.getAttribute('data-root') || '';
   var q = new URLSearchParams(location.search);
   var REGION = CENTER[q.get('r')] ? q.get('r') : 'daejeon', C = CENTER[REGION];
+  // 2026-12-23 사용자 "내위치에서 가까운 파크골프장을 구장정보 루트에 게시해줘": mynear.html(body data-me="1")은 내 위치 전용. 열면 바로 위치를 찾고 대전 목록은 그리지 않음
+  var ONLYME = document.body.getAttribute('data-me') === '1';
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function plain(s){ return esc(String(s || '').replace(/\*\*/g, '')).replace(/\n/g, '<br>'); }
@@ -116,7 +118,7 @@
   function setHead(){
     $('nmTitle').textContent = mode === 'me' ? '내 위치에서 가까운 파크골프장' : regionTitle;
     $('nmSub').textContent = mode === 'me' ? '기준: 내 현재 위치 · 직선거리 50km 안 (50km 안에 10곳이 안 되면 가까운 10곳)' : regionSub;
-    $('nmAll').textContent = mode === 'me' ? C.city + ' 기준으로 보기' : '전체 보기';
+    if ($('nmAll')) $('nmAll').textContent = mode === 'me' ? C.city + ' 기준으로 보기' : '전체 보기';
     document.title = $('nmTitle').textContent + (mode === 'me' ? '' : '') + ' - 파크골프세계';
   }
   function loadAll(){
@@ -145,10 +147,10 @@
     navigator.geolocation.getCurrentPosition(function(p){
       showMe([p.coords.latitude, p.coords.longitude]).then(function(){ bt.disabled = false; bt.textContent = '내 위치 다시 찾기'; $('nmap').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
         function(){ bt.disabled = false; bt.textContent = txt; alert('구장 정보를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); });
-    }, function(){ bt.disabled = false; bt.textContent = txt; alert('위치를 확인하지 못했습니다. 휴대폰의 위치(GPS)를 켜고, 브라우저에서 이 사이트의 위치 권한을 허용해 주세요.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    }, function(){ bt.disabled = false; bt.textContent = txt; $('nmCnt').textContent = '위치를 확인하지 못했습니다. 휴대폰의 위치(GPS)를 켜고 이 사이트의 위치 권한을 허용한 뒤 [' + txt + '] 단추를 다시 눌러 주세요.'; alert('위치를 확인하지 못했습니다. 휴대폰의 위치(GPS)를 켜고, 브라우저에서 이 사이트의 위치 권한을 허용해 주세요.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   });
-  $('nmAll').addEventListener('click', function(){ if (mode === 'me') { mode = 'region'; setHead(); chips(); decorate(); } draw(true); });
-  decorate();
+  if ($('nmAll')) $('nmAll').addEventListener('click', function(){ if (mode === 'me') { mode = 'region'; setHead(); chips(); decorate(); } draw(true); });
+  if (ONLYME) { map.setView([36.2, 127.9], 7); $('nmCnt').textContent = '내 위치를 확인하는 중입니다… 위치 사용을 물으면 [허용]을 눌러 주세요.'; } else decorate();
   Promise.all([
     sb.from('near_regions').select('*').eq('key', REGION).maybeSingle(),
     sb.from('near_venues').select('*').eq('region', REGION).order('km', { ascending: true, nullsFirst: false }).order('sort_no')
@@ -157,7 +159,7 @@
     var R = r[0].data || {}; V = r[1].data || [];
     regionTitle = R.title ? R.title.replace(/1시간\s*거리의 파크골프장/, '1시간 거리 파크골프장') + ' 지도' : $('nmTitle').textContent;
     regionSub = R.sub ? R.sub.replace(/\{n\}/g, V.length) : $('nmSub').textContent;
-    if (mode === 'region') { setHead(); chips(); draw(true); }
-    if (q.get('me') === '1') $('nmMe').click();
+    if (mode === 'region' && !ONLYME) { setHead(); chips(); draw(true); }
+    if (q.get('me') === '1' || ONLYME) $('nmMe').click();
   });
 })();

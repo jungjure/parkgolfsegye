@@ -48,7 +48,8 @@
   // 대회 일정 안의 탭: 대회 일정 | 대회 결과 (2026-12-10 사용자 "메뉴에서 대회결과를 대회일정 안에 넣어줘")
   // 2026-12-10 사용자 "대회일정메뉴에서 대회현황을 만들고 지역 파크골프장 경기명을 리스팅해줘": 대회 현황 탭(status.html) 추가
   // 2026-12-13 사용자 "전국구장정보를 지도로 표시해주고 구장정보의 하위메뉴에 지도로 보기 로 넣어줘": 구장 정보 안에 지도로 보기 탭(venuemap.html)
-  var SUBTABS = { schedule: [['schedule','대회 일정','schedule.html'],['results','대회 결과','results.html'],['status','대회 현황','status.html']], venues: [['venues','구장 정보','venues.html'],['venuemap','지도로 보기','venuemap.html']] };
+  var SUBTABS = { schedule: [['schedule','대회 일정','schedule.html'],['results','대회 결과','results.html'],['status','대회 현황','status.html']], venues: [['venues','구장 정보','venues.html'],['venuemap','지도로 보기','venuemap.html'],['mynear','내 위치 주변','mynear.html']] };
+  // 2026-12-23 사용자 "내위치에서 가까운 파크골프장을 구장정보 루트에 게시해줘": 구장 정보 안에 내 위치 주변 탭(mynear.html, 열면 바로 위치를 찾아 가까운 구장을 거리순으로)
   Object.keys(SUBTABS).forEach(function(k){
     var list = SUBTABS[k];
     if (EMBED || !list.some(function(m){ return m[0] === page; })) return;
