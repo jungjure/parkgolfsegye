@@ -34,16 +34,28 @@
     if (v.lat && v.lng) u += '&lat=' + v.lat + '&lng=' + v.lng;
     return u + '&go=' + go;
   }
-  function pop(v){
-    var D = (v.details || []).filter(function(d){ return /요금|운영|휴장|현황|타지역/.test(d.label || ''); });
+  // 2026-12-23 사용자 "예약하는 것도 표시해주고": 예약 단추(온라인 예약 주소) + 예약 안내(전화 등). 예약 안내가 없으면 상세 항목의 전화번호를 '전화 문의'로
+  var TEL = /(0\d{1,3}-\d{3,4}-\d{4})/;
+  function telLink(s){ return esc(s).replace(/(0\d{1,3}-\d{3,4}-\d{4})/g, '<a class="pgtel" href="tel:$1">$1</a>'); }
+  function resHtml(v){
+    var items = (v.res_items || []).filter(Boolean).slice();
+    if (!items.some(function(s){ return TEL.test(s); })) {
+      var ph = ''; (v.details || []).some(function(d){ var m = String(d.value || '').match(TEL); if (m) ph = m[1]; return !!m; });
+      if (ph) items.push((v.res_url ? '문의 ' : '전화 예약·문의 ') + ph);
+    }
+    var h = (v.res_url ? '<a class="mapbtn nm-res" href="' + esc(v.res_url) + '" target="_blank" rel="noopener">' + esc(v.res_text || '온라인 예약') + '</a>' : '')
+      + items.map(function(s){ return '<span class="nm-ri">' + telLink(s) + '</span>'; }).join('');
+    return '<div class="nm-resrow"><span class="nm-lb">예약</span>' + (h || '<span class="nm-ri">예약 정보 없음 · 방문 전 시설에 확인</span>') + '</div>';
+  }
+  function pop(v){    var D = (v.details || []).filter(function(d){ return /요금|운영|휴장|현황|타지역/.test(d.label || ''); });
     return '<div class="vm-pop nm-pop"><b>' + esc(v.name) + '</b>'
       + '<p class="r"><span class="nm-km" style="background:' + GC[group(v.km)] + '">' + (+v.km) + 'km</span>' + esc(C.city) + '에서 직선거리'
       + (v.unavailable ? ' · <em class="nm-no">이용 불가</em>' : (closedToday(v) ? ' · <em class="nm-no">오늘 휴장</em>' : '')) + '</p>'
       + (v.badges && v.badges.length ? '<p class="r">' + v.badges.map(esc).join(' · ') + '</p>' : '')
       + (v.address ? '<p class="r">' + esc(v.address) + '</p>' : '')
       + (D.length ? '<dl>' + D.map(function(d){ return '<dt>' + esc(d.label) + '</dt><dd>' + plain(d.value) + '</dd>'; }).join('') + '</dl>' : '')
-      + '<p class="l"><a class="mapbtn nv" href="' + placeUrl(v, 'naver') + '">네이버 길안내</a><a class="mapbtn kk" href="' + placeUrl(v, 'kakao') + '">카카오 길안내</a>'
-      + (v.res_url ? '<a class="mapbtn nm-res" href="' + esc(v.res_url) + '" target="_blank" rel="noopener">' + esc(v.res_text || '온라인 예약') + '</a>' : '') + '</p>'
+      + '<p class="l"><a class="mapbtn nv" href="' + placeUrl(v, 'naver') + '">네이버 길찾기</a><a class="mapbtn kk" href="' + placeUrl(v, 'kakao') + '">카카오 길찾기</a>'
+      + '</p>' + resHtml(v)
       + '<p class="l"><a class="more" href="' + root + 'venues.html?t=near">목록에서 자세히 보기 ›</a></p></div>';
   }
   function list(){ return V.filter(function(v){ return v.lat && v.lng && (filt === 'all' || v[filt]); }); }
@@ -66,8 +78,10 @@
     var g = -1, h = '';
     l.forEach(function(v){
       var gg = group(v.km); if (gg !== g) { g = gg; h += '<li class="nm-g" style="color:' + GC[gg] + '">' + GN[gg] + '</li>'; }
-      h += '<li><button type="button" data-id="' + v.id + '"><span class="nm-km" style="background:' + (v.unavailable ? '#9aa0a6' : GC[gg]) + '">' + (+v.km) + 'km</span>' + esc(v.name)
-        + (v.unavailable ? ' <em class="nm-no">이용 불가</em>' : '') + '<small>' + esc(v.address || '') + '</small></button></li>';
+      h += '<li class="nm-it"><button type="button" data-id="' + v.id + '"><span class="nm-km" style="background:' + (v.unavailable ? '#9aa0a6' : GC[gg]) + '">' + (+v.km) + 'km</span>' + esc(v.name)
+        + (v.unavailable ? ' <em class="nm-no">이용 불가</em>' : '') + '<small>' + esc(v.address || '') + '</small></button>'
+        // 2026-12-23 사용자 "카카오 네이버 지도로 길찾기 표시해줘": 목록 카드마다 네이버·카카오 자동차 길찾기 단추 (place.html, 좌표 포함)
+        + '<p class="nm-go"><a class="mapbtn nv" href="' + placeUrl(v, 'naver') + '">네이버 길찾기</a><a class="mapbtn kk" href="' + placeUrl(v, 'kakao') + '">카카오 길찾기</a></p>' + resHtml(v) + '</li>';
     });
     $('nmList').innerHTML = h || '<li class="muted small">조건에 맞는 구장이 없습니다.</li>';
   }
