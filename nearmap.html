@@ -46,6 +46,8 @@
 .nm-c{position:relative;width:20px;height:20px}
 .nm-c span{display:flex;width:20px;height:20px;border-radius:50%;background:#d32f2f;color:#fff;font-size:12px;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .nm-c b{position:absolute;left:24px;top:0;white-space:nowrap;background:#fff;border:1px solid #d32f2f;color:#d32f2f;border-radius:4px;padding:0 5px;font-size:12px;line-height:18px}
+.nm-cme span{background:#1d5fbf;box-shadow:0 0 0 4px rgba(29,95,191,.25),0 1px 4px rgba(0,0,0,.4)}
+.nm-cme b{border-color:#1d5fbf;color:#1d5fbf}
 .nm-ring{display:block;text-align:center;font-size:12px;font-weight:800;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .nm-list{margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
 .nm-list .nm-g{grid-column:1/-1;font-weight:800;margin:8px 0 0}
@@ -65,8 +67,8 @@
   <h1 id="nmTitle">대전광역시에서 1시간 거리 파크골프장 지도</h1>
   <div class="sch-tabs"><button type="button" onclick="location.href='venuemap.html'">전국 구장 지도</button><button type="button" class="on">대전 기준 지도</button></div>
   <p class="muted small" id="nmSub">기준: 대전시청 · 직선거리 70km 이내</p>
-  <p class="muted small">빨간 별이 기준 위치(대전시청)이고, 점 안의 숫자는 기준 위치에서 구장까지의 직선거리(km)입니다. 점을 누르면 구장 정보가 나오고, [네이버 길찾기]·[카카오 길찾기]를 누르면 그 지도에서 자동차 길찾기가 열립니다. 예약 줄에는 온라인 예약 단추와 예약 전화가 있습니다.</p>
-  <div class="vm-bar"><button type="button" class="btn line" id="nmMe">내 위치</button><button type="button" class="btn line" id="nmAll">전체 보기</button><a class="btn line" href="venues.html?t=near">목록으로 보기</a></div>
+  <p class="muted small">빨간 별(대전시청) 또는 파란 점(내 위치)이 기준 위치이고, 점 안의 숫자는 기준 위치에서 구장까지의 직선거리(km)입니다. 점을 누르면 구장 정보가 나오고, [네이버 길찾기]·[카카오 길찾기]를 누르면 그 지도에서 자동차 길찾기가 열립니다. 예약 줄에는 온라인 예약 단추와 예약 전화가 있습니다. [내 위치에서 가까운 구장]을 누르면 지금 있는 곳에서 가까운 전국 파크골프장을 거리순으로 보여 줍니다.</p>
+  <div class="vm-bar"><button type="button" class="btn" id="nmMe">내 위치에서 가까운 구장</button><button type="button" class="btn line" id="nmAll">전체 보기</button><a class="btn line" href="venues.html?t=near">목록으로 보기</a></div>
   <div class="chips" id="nmChips"></div>
   <p class="vm-cnt" id="nmCnt">구장을 불러오는 중입니다…</p>
   <div id="nmap" role="region" aria-label="대전 기준 파크골프장 지도"></div>
@@ -80,6 +82,6 @@
 <script src="assets/js/app.js?v=20261213nt"></script>
 <script src="assets/js/navi.js?v=20261202k"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/js/nearmap.js?v=20261223c"></script>
+<script src="assets/js/nearmap.js?v=20261223d"></script>
 </body>
 </html>
