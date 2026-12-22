@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도시별 구장 - 파크골프세계</title>
+<meta name="description" content="도시에서 가까운 파크골프장을 거리순으로 정리했습니다. 요금·운영 시간·휴장일·예약과 길찾기.">
+<meta property="og:site_name" content="파크골프세계">
+<meta property="og:type" content="website">
+<meta property="og:title" content="도시별 구장 - 파크골프세계">
+<meta property="og:description" content="도시에서 가까운 파크골프장 거리·요금·예약 정리">
+<meta property="og:url" content="https://parkgolfsegye.co.kr/city.html">
+<meta property="og:image" content="https://parkgolfsegye.co.kr/assets/img/og_link.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/img/favicon-192.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/style.css?v=20261209rs">
+<style>.vn-frame{display:block;width:100%;border:0;min-height:600px;background:transparent;border-radius:10px}</style>
+</head>
+<body data-page="city" data-root="">
+<div id="site-header"></div>
+<main class="wrap">
+  <h1 id="ctTitle">대전광역시에서 1시간 거리 파크골프장</h1>
+  <!-- 2026-12-23 사용자 "메뉴 구장정보 하위메뉴로 전국구장/내 위치주변/도시별 구장/을 만들어주고 내용별로 정리 다시해줘": 도시별 구장 = 목록(이 화면, 예전 구장 정보 > 인근지역검색) + 지도(nearmap.html)
+       새 도시를 넣을 때: near_regions·near_venues에 지역 key, 아래 NEAR와 #ctChips 단추 한 줄, nearmap.js CENTER 한 줄 -->
+  <div class="chips reg-chips" id="ctChips"><button type="button" class="on" data-r="daejeon">대전 1시간 거리</button></div>
+  <div class="sch-tabs vn-view"><button type="button" class="on">목록으로 보기</button><button type="button" id="ctMap">지도로 보기</button></div>
+  <p class="muted small">기준 도시에서 가까운 파크골프장을 거리순으로 모았습니다. 구장 이름을 누르면 자동차 길안내가 열리고, 예약 줄에서 온라인 예약·전화 예약을 할 수 있습니다.</p>
+  <iframe class="vn-frame" id="vnF" title="대전광역시에서 1시간 거리의 파크골프장" scrolling="no"></iframe>
+</main>
+<div id="site-footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js?v=20261124m"></script>
+<script src="assets/js/supabase.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/app.js?v=20261223vt"></script>
+<script src="assets/js/navi.js?v=20261202k"></script>
+<script>
+/* 도시별 구장 목록: 도시마다 목록(assets/venue_*.html, Supabase near_venues 를 그림)을 같은 화면 안에 보여 주고 높이는 내용에 맞춰 늘어남. 주소 ?r=도시 */
+(function(){
+  var NEAR = { daejeon: { src: 'assets/venue_daejeon.html?v=20261206a', title: '대전광역시에서 1시간 거리 파크골프장' } };
+  var f = document.getElementById('vnF'), chips = document.getElementById('ctChips');
+  var key = NEAR[new URLSearchParams(location.search).get('r')] ? new URLSearchParams(location.search).get('r') : 'daejeon';
+  function fit(){ try { var d = f.contentDocument; if (!d || !d.documentElement) return; f.style.height = '0px'; f.style.height = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0) + 'px'; } catch (e) {} }
+  var inited = null;
+  function init(){ fit(); try { var d = f.contentDocument; if (inited !== d) { inited = d; new ResizeObserver(fit).observe(d.body); d.addEventListener('click', function(){ setTimeout(fit, 50); }); } } catch (e) {} setTimeout(fit, 400); setTimeout(fit, 1500); setTimeout(fit, 4000); }
+  f.addEventListener('load', init);
+  addEventListener('resize', fit);
+  function load(k, push){
+    key = k; var n = NEAR[k];
+    chips.querySelectorAll('[data-r]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-r') === k); });
+    document.getElementById('ctTitle').textContent = n.title; document.title = n.title + ' - 파크골프세계';
+    f.title = n.title; if (f.getAttribute('src') !== n.src) f.setAttribute('src', n.src); else fit();
+    if (push) history.replaceState(null, '', location.pathname + '?r=' + k);
+  }
+  chips.addEventListener('click', function(e){ var b = e.target.closest('[data-r]'); if (b) load(b.getAttribute('data-r'), true); });
+  document.getElementById('ctMap').addEventListener('click', function(){ location.href = 'nearmap.html?r=' + key; });
+  load(key, false);
+})();
+</script>
+</body>
+</html>
