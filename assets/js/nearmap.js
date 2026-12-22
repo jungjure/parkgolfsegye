@@ -18,13 +18,14 @@
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function plain(s){ return esc(String(s || '').replace(/\*\*/g, '')).replace(/\n/g, '<br>'); }
-  var GC = ['#1f7a4d', '#1d5fbf', '#c25e00', '#7b3fa0'];
+  var GC = ['#1f7a4d', '#1d5fbf', '#c25e00', '#7b3fa0', '#5f6368'];
   var MODES = {
     region: { rings: [30, 50, 70], gn: ['30km 이내', '30–50km', '50–70km', '70km 넘음'] },
-    me: { rings: [10, 30, 50], gn: ['10km 이내', '10–30km', '30–50km', '50km 넘음'] }
+    // 2026-12-23 사용자 "내위치에서 원을 10,20,40,50으로 만들어서 얼마나 가까운지 표시해주고"
+    me: { rings: [10, 20, 40, 50], gn: ['10km 이내', '10–20km', '20–40km', '40–50km', '50km 넘음'] }
   };
   var mode = 'region', ME = null;
-  function group(km){ var r = MODES[mode].rings; km = +km; return km <= r[0] ? 0 : km <= r[1] ? 1 : km <= r[2] ? 2 : 3; }
+  function group(km){ var r = MODES[mode].rings; km = +km; for (var i = 0; i < r.length; i++) if (km <= r[i]) return i; return r.length; }
   function kmTxt(km){ km = +km; return km < 10 ? (Math.round(km * 10) / 10).toString() : String(Math.round(km)); }
   function closedToday(v){ var d = new Date().getDay(); return String(v.closed_days || '').split(',').filter(Boolean).map(Number).indexOf(d) >= 0; }
   function dist(a, b, c, d){ var R = 6371, t = Math.PI / 180, x = (c - a) * t, y = (d - b) * t, h = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * t) * Math.cos(c * t) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
@@ -71,14 +72,15 @@
   function pop(v){
     var D = (v.details || []).filter(function(d){ return /요금|운영|휴장|현황|타지역/.test(d.label || ''); });
     var meta = []; if (v.holes) meta.push(v.holes + '홀'); if (v.note) meta.push(esc(v.note));
-    return '<div class="vm-pop nm-pop"><b>' + esc(v.name) + '</b>'
+    // 2026-12-23 사용자 "번호를 찍으면 구장명과 지도를 누를 수 있게 만들어줘": 점(번호)을 누르면 맨 위에 구장 이름과 큰 네이버·카카오 지도 단추
+    return '<div class="vm-pop nm-pop"><b class="nm-pn">' + esc(v.name) + '</b>'
+      + '<p class="nm-big"><a class="mapbtn nv" href="' + placeUrl(v, 'naver') + '">네이버 지도</a><a class="mapbtn kk" href="' + placeUrl(v, 'kakao') + '">카카오 지도</a></p>'
       + '<p class="r"><span class="nm-km" style="background:' + col(v) + '">' + kmTxt(v.km) + 'km</span>' + where() + ' 직선거리'
       + (v.unavailable ? ' · <em class="nm-no">이용 불가</em>' : (closedToday(v) ? ' · <em class="nm-no">오늘 휴장</em>' : '')) + '</p>'
       + (v.badges && v.badges.length ? '<p class="r">' + v.badges.map(esc).join(' · ') + '</p>' : (meta.length ? '<p class="r">' + meta.join(' · ') + '</p>' : ''))
       + (v.address ? '<p class="r">' + esc(v.address) + '</p>' : '')
       + (D.length ? '<dl>' + D.map(function(d){ return '<dt>' + esc(d.label) + '</dt><dd>' + plain(d.value) + '</dd>'; }).join('') + '</dl>' : '')
-      + '<p class="l"><a class="mapbtn nv" href="' + placeUrl(v, 'naver') + '">네이버 길찾기</a><a class="mapbtn kk" href="' + placeUrl(v, 'kakao') + '">카카오 길찾기</a>'
-      + '</p>' + resHtml(v)
+      + resHtml(v)
       + '<p class="l"><a class="more" href="' + root + (v._all ? 'venues.html?q=' + encodeURIComponent(v.name) : 'city.html?r=' + REGION) + '">' + (v._all ? '구장 정보 자세히 보기 ›' : '목록에서 자세히 보기 ›') + '</a></p></div>';
   }
   function list(){ return mode === 'me' ? MEV : V.filter(function(v){ return v.lat && v.lng && (filt === 'all' || v[filt]); }); }
@@ -88,6 +90,12 @@
     $('nmChips').innerHTML = FL.map(function(f){ var c = f[0] === 'all' ? V.length : V.filter(function(v){ return v[f[0]]; }).length;
       return '<button type="button" data-f="' + f[0] + '"' + (filt === f[0] ? ' class="on"' : '') + '>' + f[1] + ' ' + c + '</button>'; }).join('');
   }
+  // 거리 구간별 색과 구장 수 (얼마나 가까운지 한눈에)
+  function legend(l){
+    var el = $('nmLeg'); if (!el) { el = document.createElement('div'); el.id = 'nmLeg'; el.className = 'nm-leg'; $('nmap').parentNode.insertBefore(el, $('nmap')); }
+    var n = {}; l.forEach(function(v){ var g = group(v.km); n[g] = (n[g] || 0) + 1; });
+    el.innerHTML = MODES[mode].gn.map(function(t, i){ return n[i] ? '<span><i style="background:' + GC[i] + '"></i>' + t + ' <b>' + n[i] + '곳</b></span>' : ''; }).join('');
+  }
   function draw(fit){
     layer.clearLayers(); marks = {};
     var l = list();
@@ -96,10 +104,13 @@
         .bindPopup(pop(v), { maxWidth: 290 }).bindTooltip(esc(v.name), { direction: 'top', offset: [0, -14] });
       mk.addTo(layer); marks[v.id] = mk;
     });
-    if (mode === 'me') $('nmCnt').textContent = '내 위치에서 가까운 파크골프장 ' + l.length + '곳 (직선거리, 가까운 순)';
+    if (mode === 'me') $('nmCnt').textContent = '내 위치에서 가까운 파크골프장 ' + l.length + '곳 (직선거리, 가까운 순) · 숫자 점을 누르면 구장 이름과 지도 단추가 나옵니다';
     else $('nmCnt').textContent = C.city + ' 기준 70km 안 파크골프장 ' + l.length + '곳' + (filt !== 'all' ? ' (' + FL.filter(function(f){ return f[0] === filt; })[0][1] + ')' : '');
+    legend(l);
     var c = mode === 'me' ? ME : [C.lat, C.lng];
-    if (fit && l.length) map.fitBounds(L.latLngBounds(l.map(function(v){ return [v.lat, v.lng]; }).concat([c])), { padding: [30, 30], maxZoom: 13 });
+    map.invalidateSize();
+    if (fit && mode === 'me' && l.length && l[l.length - 1].km <= 50) map.fitBounds(L.latLng(ME).toBounds(100000), { padding: [10, 10] });   // 50km 원이 꽉 차게
+    else if (fit && l.length) map.fitBounds(L.latLngBounds(l.map(function(v){ return [v.lat, v.lng]; }).concat([c])), { padding: [30, 30], maxZoom: 13 });
     var g = -1, h = '', GN = MODES[mode].gn;
     l.forEach(function(v){
       var gg = group(v.km); if (gg !== g) { g = gg; h += '<li class="nm-g" style="color:' + GC[gg] + '">' + GN[gg] + '</li>'; }
@@ -117,7 +128,7 @@
   var regionTitle = '', regionSub = '';
   function setHead(){
     $('nmTitle').textContent = mode === 'me' ? '내 위치에서 가까운 파크골프장' : regionTitle;
-    $('nmSub').textContent = mode === 'me' ? '기준: 내 현재 위치 · 직선거리 50km 안 (50km 안에 10곳이 안 되면 가까운 10곳)' : regionSub;
+    $('nmSub').textContent = mode === 'me' ? '기준: 내 현재 위치 · 직선거리 50km 안 (10·20·40·50km 원) · 50km 안에 10곳이 안 되면 가까운 10곳' : regionSub;
     if ($('nmAll')) $('nmAll').textContent = mode === 'me' ? C.city + ' 기준으로 보기' : '전체 보기';
     document.title = $('nmTitle').textContent + (mode === 'me' ? '' : '') + ' - 파크골프세계';
   }
