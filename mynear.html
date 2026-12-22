@@ -48,6 +48,14 @@
 .nm-c b{position:absolute;left:24px;top:0;white-space:nowrap;background:#fff;border:1px solid #d32f2f;color:#d32f2f;border-radius:4px;padding:0 5px;font-size:12px;line-height:18px}
 .nm-cme span{background:#1d5fbf;box-shadow:0 0 0 4px rgba(29,95,191,.25),0 1px 4px rgba(0,0,0,.4)}
 .nm-cme b{border-color:#1d5fbf;color:#1d5fbf}
+.nm-pop .nm-pn{font-size:17px;margin:0 0 6px}
+.nm-big{display:flex;gap:6px;margin:0 0 8px}
+.nm-big .mapbtn{flex:1;text-align:center;font-size:15px;font-weight:800;padding:9px 6px;margin:0;border-radius:8px;text-decoration:none}
+.nm-big .mapbtn.nv{background:#03c75a;color:#fff}
+.nm-big .mapbtn.kk{background:#fee500;color:#191919}
+.nm-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;font-size:13px;color:var(--text)}
+.nm-leg span{display:inline-flex;align-items:center;gap:5px}
+.nm-leg i{width:12px;height:12px;border-radius:50%;display:inline-block}
 .nm-ring{display:block;text-align:center;font-size:12px;font-weight:800;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .nm-list{margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
 .nm-list .nm-g{grid-column:1/-1;font-weight:800;margin:8px 0 0}
@@ -65,7 +73,7 @@
 <div id="site-header"></div>
 <main class="wrap">
   <h1 id="nmTitle">내 위치에서 가까운 파크골프장</h1>
-  <p class="muted small" id="nmSub">기준: 내 현재 위치 · 직선거리 50km 안 (50km 안에 10곳이 안 되면 가까운 10곳)</p>
+  <p class="muted small" id="nmSub">기준: 내 현재 위치 · 직선거리 50km 안 (10·20·40·50km 원) · 50km 안에 10곳이 안 되면 가까운 10곳</p>
   <p class="muted small">지금 있는 곳에서 가까운 전국 파크골프장을 거리순으로 보여 줍니다. 파란 점이 내 위치이고, 구장 점 안의 숫자는 내 위치에서 구장까지의 직선거리(km)입니다. 위치 사용을 물으면 [허용]을 눌러 주세요(휴대폰은 위치(GPS)를 켜 주세요). [네이버 길찾기]·[카카오 길찾기]를 누르면 자동차 길찾기가 열리고, 예약 줄에는 온라인 예약 단추와 예약 전화가 있습니다.</p>
   <div class="vm-bar"><button type="button" class="btn" id="nmMe">내 위치 찾기</button></div>
   <div class="chips" id="nmChips"></div>
@@ -81,6 +89,6 @@
 <script src="assets/js/app.js?v=20261223vt"></script>
 <script src="assets/js/navi.js?v=20261202k"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/js/nearmap.js?v=20261223f"></script>
+<script src="assets/js/nearmap.js?v=20261223g"></script>
 </body>
 </html>
