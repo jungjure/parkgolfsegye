@@ -157,6 +157,10 @@ h1{font-size:22px;font-weight:800;line-height:1.35;margin:4px 0 4px}
     }
     msg('지금 계신 곳을 확인하고 <b>'+NM[kind]+'</b> 자동차 길찾기를 엽니다…');
     if(!has()){location.href=pcUrl(kind,null);return;}
+    /* 2026-12-23 사용자 "여기서 거리를 누르면 네이버지도가 현위치만 띄워주고 안내가 안돼": 출발 좌표(slat·slng)가 주소에 있으면(구장 정보 > 내 위치 주변 화면이 이미 찾은 내 위치) 그 위치를 출발지로 바로 씀.
+       위치를 다시 묻다가 시간이 지나면 출발지가 비어 네이버 지도가 도착지만 채우고 경로를 안 그렸음 */
+    var sla=parseFloat(q.get('slat')),sln=parseFloat(q.get('slng'));
+    if(isFinite(sla)&&isFinite(sln)&&sla>33&&sla<39&&sln>124&&sln<132){location.href=pcUrl(kind,{lat:sla,lng:sln});return;}
     myPos(function(me){location.href=pcUrl(kind,me);});
   }
 
