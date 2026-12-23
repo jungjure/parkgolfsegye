@@ -6,12 +6,28 @@
     <description>파크골프 대회 일정 · 구장 정보 · 파크골프 소식</description>
     <language>ko</language>
     <atom:link href="https://parkgolfsegye.co.kr/rss.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Wed, 23 Dec 2026 15:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 15:00:00 GMT</lastBuildDate>
+    <item>
+      <title>2026-12-25 파크골프일정</title>
+      <link>https://parkgolfsegye.co.kr/articles/7527.html</link>
+      <guid isPermaLink="true">https://parkgolfsegye.co.kr/articles/7527.html</guid>
+      <description>12월 25일 일정은 7건입니다. 모두 대회 접수입니다.</description>
+      <category>오늘일정</category>
+      <pubDate>Thu, 24 Dec 2026 15:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>파크골프 뉴스레터 Vol.56 | 12월 24일 대회·접수·날씨·맛집</title>
+      <link>https://parkgolfsegye.co.kr/articles/7528.html</link>
+      <guid isPermaLink="true">https://parkgolfsegye.co.kr/articles/7528.html</guid>
+      <description>12월 24일 오늘 부산파크골프배 송년 친선대회 후쿠오카·구마모토 귀국 일정과 맥스플레이 한·일 교류전을 포함한 접수 7건, 내일 12월 25일 마감하는 밀양아리랑배 포섬 접수, 전북 명품 파크골프장 선정과 보은군파크골프협회 장학금 소식, 일본 후쿠오카 날씨, 최근 경기장 밀양 맛집을 한 번에 정리한 뉴스레터입니다.</description>
+      <category>뉴스</category>
+      <pubDate>Wed, 23 Dec 2026 15:00:00 GMT</pubDate>
+    </item>
     <item>
       <title>2026-12-24 파크골프일정</title>
       <link>https://parkgolfsegye.co.kr/articles/7522.html</link>
       <guid isPermaLink="true">https://parkgolfsegye.co.kr/articles/7522.html</guid>
-      <description>12월 24일 일정은 8건입니다. 대회 1건, 접수 7건입니다.</description>
+      <description>오늘 일정은 8건입니다. 대회 1건, 접수 7건입니다.</description>
       <category>오늘일정</category>
       <pubDate>Wed, 23 Dec 2026 15:00:00 GMT</pubDate>
     </item>
@@ -390,22 +406,6 @@
       <description>오늘 일정은 7건입니다. 대회 2건, 접수 5건입니다.</description>
       <category>오늘일정</category>
       <pubDate>Sat, 12 Dec 2026 15:00:00 GMT</pubDate>
-    </item>
-    <item>
-      <title>장씨 가족 파크골프대회 조편성표가 공개되었네요~~</title>
-      <link>https://parkgolfsegye.co.kr/articles/7482.html</link>
-      <guid isPermaLink="true">https://parkgolfsegye.co.kr/articles/7482.html</guid>
-      <description>12월 19일(토) 경북 성주 한국파크골프 피닉스&amp;로얄미다스 성주구장에서 처음 열리는 2026 대한민국 장씨 가족 파크골프대회의 조편성표가 공개됐습니다.</description>
-      <category>뉴스</category>
-      <pubDate>Fri, 11 Dec 2026 15:00:00 GMT</pubDate>
-    </item>
-    <item>
-      <title>제5회 나비투어배 시니어 개인전, 강성용·이옥조 우승</title>
-      <link>https://parkgolfsegye.co.kr/articles/7479.html</link>
-      <guid isPermaLink="true">https://parkgolfsegye.co.kr/articles/7479.html</guid>
-      <description>태국 나콘사완 나비VIP파크골프장에서 열린 제5회 나비투어배 국제파크골프대회 시니어 개인전에서 남자부 강성용, 여자부 이옥조가 정상에 올랐다. 두 우승자는 각각 우승 상금 1,000만원의 주인공이 됐다.</description>
-      <category>뉴스</category>
-      <pubDate>Fri, 11 Dec 2026 15:00:00 GMT</pubDate>
     </item>
   </channel>
 </rss>
