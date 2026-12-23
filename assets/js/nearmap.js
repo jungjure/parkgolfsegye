@@ -51,6 +51,8 @@
   function placeUrl(v, go){
     var u = root + 'place.html?n=' + encodeURIComponent(v.place_n || v.name);
     if (v.lat && v.lng) u += '&lat=' + v.lat + '&lng=' + v.lng;
+    // 2026-12-23 내 위치 주변: 이미 찾은 내 위치를 출발지로 넘김(slat·slng) -> 컴퓨터에서 네이버·카카오 지도가 내 위치→구장 자동차 경로를 바로 그림
+    if (mode === 'me' && ME) u += '&slat=' + (+ME[0]).toFixed(5) + '&slng=' + (+ME[1]).toFixed(5);
     return u + '&go=' + go;
   }
   // 2026-12-23 사용자 "예약하는 것도 표시해주고": 예약 단추(온라인 예약 주소) + 예약 안내(전화 등). 예약 안내가 없으면 상세 항목·구장 전화번호를 '전화 문의'로
@@ -139,6 +141,7 @@
   }
   function showMe(ll){
     ME = ll;
+    try { localStorage.setItem('pgn_pos', JSON.stringify({ lat: +(+ll[0]).toFixed(6), lng: +(+ll[1]).toFixed(6), t: Date.now() })); } catch (e) {}   // place.html 이 출발지로 같이 씀(10분)
     return loadAll().then(function(all){
       var byName = {}; V.forEach(function(n){ byName[norm(n.name)] = n; });
       var l = all.map(function(v){
