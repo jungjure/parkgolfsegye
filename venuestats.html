@@ -72,6 +72,14 @@
 .vs-head span:first-child{text-align:center}
 .vs-head span:nth-child(2){text-align:left}
 .vs-note{margin-top:14px;line-height:1.6}
+.vs-mode{margin-bottom:10px}
+.vs-ftbl{width:100%;border-collapse:collapse;border-top:2px solid var(--main);font-size:15px}
+.vs-ftbl th{background:#f6faf7;color:var(--sub);font-size:13px;font-weight:600;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.vs-ftbl td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.vs-ftbl td:first-child{white-space:nowrap}
+.vs-ftbl td a{color:var(--main);font-weight:600}
+.vs-ftbl td span{display:block;font-size:12px;color:var(--sub)}
+@media (max-width:760px){.vs-ftbl{font-size:14px}.vs-ftbl th:first-child,.vs-ftbl td:first-child{width:76px;white-space:normal}}
 @media (max-width:760px){
   .vs-cards{grid-template-columns:1fr 1fr}
   .vs-bars{grid-template-columns:1fr}
@@ -89,7 +97,7 @@
 <main class="wrap">
   <h1>구장별 대회 개최 통계</h1>
   <!-- 2026-12-25 사용자 "작년에 개최한 경기장 통계 구장정보메뉴에 넣어서 정리해줘", "통계내줘": 구장 정보 > 개최 통계 (assets/js/venuestats.js, 자료 venuestats_data.js) -->
-  <p class="muted">파크골프장마다 대회가 몇 개, 며칠 열렸는지 연도·지역별로 모았습니다. 지역 막대를 누르면 그 지역만, 구장 줄을 누르면 열린 대회 목록이 펼쳐집니다.</p>
+  <p class="muted">파크골프장마다 대회가 몇 개, 며칠 열렸는지 연도·지역별로 모았습니다. 지역 막대를 누르면 그 지역만, 구장 줄을 누르면 열린 대회 목록이 펼쳐집니다. 결선만 누르면 결선(본선·결승)을 치른 곳만 모아 봅니다.</p>
   <div id="vstat"></div>
 </main>
 <div id="site-footer"></div>
@@ -99,7 +107,7 @@
 <script src="assets/js/auth.js"></script>
 <script src="assets/js/app.js?v=20261225vs"></script>
 <script src="assets/js/navi.js?v=20261202k"></script>
-<script src="assets/js/venuestats_data.js?v=20261225a"></script>
-<script src="assets/js/venuestats.js?v=20261225a"></script>
+<script src="assets/js/venuestats_data.js?v=20261225b"></script>
+<script src="assets/js/venuestats.js?v=20261225b"></script>
 </body>
 </html>
