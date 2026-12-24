@@ -34,7 +34,7 @@
     + '<a class="talk-pill' + (page === 'talk' ? ' on' : '') + '" href="' + root + 'talk.html" title="파크톡">' + TALK_SVG + '파크톡</a></div>'
     + '</div></div>'
     + '<header class="site-header"><div class="inner">'
-    + '<nav class="nav" aria-label="메뉴">' + NAV.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page || (m[0] === 'schedule' && (page === 'results' || page === 'status')) || (m[0] === 'venues' && /^(venuemap|mynear|city|citymap|venuestats)$/.test(page)) ? ' class="on"' : '') + '>' + m[1] + '</a>'; }).join('') + '</nav>'
+    + '<nav class="nav" aria-label="메뉴">' + NAV.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page || (m[0] === 'schedule' && (page === 'results' || page === 'status')) || (m[0] === 'venues' && /^(venuemap|mynear|city|citymap|venuestats|hostmap)$/.test(page)) ? ' class="on"' : '') + '>' + m[1] + '</a>'; }).join('') + '</nav>'
     + '<div class="user-box" id="user-box"></div>'
     + '</div>'
     + '<div class="menu-info"><time>' + todayTxt + '</time>'
@@ -48,7 +48,8 @@
   // 대회 일정 안의 탭: 대회 일정 | 대회 결과 (2026-12-10 사용자 "메뉴에서 대회결과를 대회일정 안에 넣어줘")
   // 2026-12-10 사용자 "대회일정메뉴에서 대회현황을 만들고 지역 파크골프장 경기명을 리스팅해줘": 대회 현황 탭(status.html) 추가
   // 2026-12-13 사용자 "전국구장정보를 지도로 표시해주고 구장정보의 하위메뉴에 지도로 보기 로 넣어줘": 구장 정보 안에 지도로 보기 탭(venuemap.html)
-  var SUBTABS = { schedule: [['schedule','대회 일정','schedule.html'],['results','대회 결과','results.html'],['status','대회 현황','status.html']], venues: [['venues','전국 구장','venues.html'],['mynear','내 위치 주변','mynear.html'],['city','도시별 구장','city.html'],['venuestats','개최 통계','venuestats.html']] };
+  var SUBTABS = { schedule: [['schedule','대회 일정','schedule.html'],['results','대회 결과','results.html'],['status','대회 현황','status.html']], venues: [['venues','전국 구장','venues.html'],['mynear','내 위치 주변','mynear.html'],['city','도시별 구장','city.html'],['venuestats','개최 통계','venuestats.html'],['hostmap','개최 지도','hostmap.html']] };
+  // 2026-12-25 사용자 "개최통계에 근거한 개최 지도 구장정보 하위메뉴에 만들어줘": 개최 지도 탭(hostmap.html)
   // 2026-12-25 사용자 "작년에 개최한 경기장 통계 구장정보메뉴에 넣어서 정리해줘", "통계내줘": 구장 정보 안에 개최 통계 탭(venuestats.html, 구장별 대회 수·경기일)
   // 2026-12-23 사용자 "메뉴 구장정보 하위메뉴로 전국구장/내 위치주변/도시별 구장/을 만들어주고 내용별로 정리 다시해줘 공유버튼 각각 만들어주고": 구장 정보 하위 메뉴를 전국 구장(목록 venues·지도 venuemap) / 내 위치 주변(mynear) / 도시별 구장(목록 city·지도 nearmap=citymap)으로 정리
   var SUBON = { venuemap: 'venues', citymap: 'city' };   // 같은 하위 메뉴에 속한 다른 화면 (목록·지도 바꿔 보기)
@@ -181,7 +182,7 @@
   var KAKAO_JS = '329814625fa8441db2871c2b10da8efa';
   // 2026-12-10 사용자 "대회 일정 / 대회 결과 / 대회 현황 페이지별로 공유버튼 만들어줘": results·status 추가
   // 2026-12-23 사용자 "여기도 공유버튼 만들어줘"(내 위치 주변 화면): mynear(내 위치 주변)·venuemap(지도로 보기·대전 기준 지도) 추가
-  var SHARE_PAGES = /^(home|schedule|results|status|venues|venuemap|mynear|city|citymap|venuestats|news|course|article|column|board|post|join|talk|privacy)$/;
+  var SHARE_PAGES = /^(home|schedule|results|status|venues|venuemap|mynear|city|citymap|venuestats|hostmap|news|course|article|column|board|post|join|talk|privacy)$/;
   var SHARE_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
   var isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   function loadKakao(){
@@ -206,7 +207,7 @@
       news: '오늘의 파크골프 소식', course: '처음 시작하는 분을 위한 파크골프 입문강좌', column: '독자가 쓰는 파크골프 이야기', board: '파크골프 동호인 자유게시판',
       results: '전국 파크골프 대회 결과·우승 소식', status: '지역·파크골프장별 파크골프 대회 현황', join: '함께 칠 분을 찾는 조인게시판', talk: '파크골프 동호인 실시간 대화방', privacy: '파크골프세계 개인정보처리방침',
       venuemap: '전국 파크골프장을 지도로 한눈에', mynear: '내 위치에서 가까운 파크골프장 거리·길찾기·예약',
-      city: '도시에서 가까운 파크골프장 거리·요금·예약 정리', citymap: '도시에서 가까운 파크골프장을 지도로 한눈에', venuestats: '파크골프장별 대회 개최 횟수·경기일 통계' };
+      city: '도시에서 가까운 파크골프장 거리·요금·예약 정리', citymap: '도시에서 가까운 파크골프장을 지도로 한눈에', venuestats: '파크골프장별 대회 개최 횟수·경기일 통계', hostmap: '대회를 연 파크골프장을 지도로 한눈에' };
     var desc = LINE[key] || LINE.home;
     if (page === 'article' || page === 'post') {
       var body = document.querySelector('main #post-body, main #article .art-body, main .art-body');

@@ -4,7 +4,8 @@
 // 자료: venuestats_data.js(VS_ARCHIVE, 2026-07 ~ VS_CUTOFF 대회일정 캘린더) + 그 뒤로는 홈페이지 대회 일정(events, kind '대회')
 // 대회 수 = 이름이 같은 대회(예선 1차·2차·결선 등)를 하나로 묶은 수, 경기일 = 그 구장에서 대회가 열린 날 수
 (function(){
-  var box = document.getElementById('vstat'); if (!box) return;
+  // 2026-12-25 개최 지도(hostmap.js)도 이 파일의 자료·셈 방식을 함께 씀: window.VSTAT (화면 #vstat 이 없으면 표는 그리지 않음)
+  var box = document.getElementById('vstat');
   var root = document.body.getAttribute('data-root') || '';
   var WD = ['일','월','화','수','목','금','토'];
   var ORDER = ['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주','해외'];
@@ -91,6 +92,7 @@
   }
 
   function render(){
+    if (!box) return;
     var ym = years(), ys = Object.keys(ym).sort().reverse();
     if (!ys.length) { box.innerHTML = '<p class="muted">아직 모인 대회 기록이 없습니다.</p>'; return; }
     if (!ym[st.y]) st.y = ys[0];
@@ -191,7 +193,7 @@
     if (st.y) p.set('y', st.y); if (st.r) p.set('r', st.r); if (st.s && st.s !== 'n') p.set('s', st.s); if (st.q) p.set('q', st.q);
     var s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
   }
-  box.addEventListener('click', function(e){
+  if (box) box.addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b || !box.contains(b)) return;
     if (b.hasAttribute('data-f')) { st.f = b.getAttribute('data-f'); st.r = ''; st.open = {}; }
     else if (b.hasAttribute('data-y')) { st.y = b.getAttribute('data-y'); st.r = ''; st.open = {}; }
@@ -202,16 +204,20 @@
     keep(); render();
   });
 
-  box.innerHTML = '<p class="muted">통계를 불러오는 중입니다…</p>';
+  if (box) box.innerHTML = '<p class="muted">통계를 불러오는 중입니다…</p>';
+  var readyFns = [], isReady = false;
+  window.VSTAT = { ALL: ALL, VID: VID, FIN: /결선|본선|결승/, group: group, tKey: tKey, tKeyTitle: function(tt){ return tKeyTitle(tt); }, cleanTitle: cleanTitle, placeName: placeName, md: md, TODAY: TODAY,
+    ready: function(fn){ if (isReady) fn(window.VSTAT); else readyFns.push(fn); } };
+  function done(){ isReady = true; render(); readyFns.forEach(function(fn){ try { fn(window.VSTAT); } catch (e) {} }); }
   fromArchive();
   var cut = window.VS_CUTOFF || '2026-12-25';
-  if (!window.sb) { render(); return; }
+  if (!window.sb) { done(); return; }
   Promise.all([
-    sb.from('venues').select('id,name,aliases,sido,sigungu,holes').range(0, 1999),
+    sb.from('venues').select('id,name,aliases,sido,sigungu,holes,lat,lng,address').range(0, 1999),
     sb.from('events').select('id,title,kind,starts_on,ends_on,venue_id,place,region').eq('kind', '대회').gt('starts_on', cut).lte('starts_on', TODAY).range(0, 1999)
   ]).then(function(res){
     VEN = (res[0] && res[0].data) || []; VEN.forEach(function(v){ VID[v.id] = v; });
     fromEvents((res[1] && res[1].data) || []);
-    render();
-  }).catch(function(){ render(); });
+    done();
+  }).catch(function(){ done(); });
 })();
