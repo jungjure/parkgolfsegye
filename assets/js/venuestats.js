@@ -64,7 +64,9 @@
   }
 
   var q0 = new URLSearchParams(location.search);
-  var st = { y: q0.get('y') || '', r: q0.get('r') || '', q: (q0.get('q') || '').trim().slice(0, 40), s: q0.get('s') || 'n', open: {} };
+  // 2026-12-25 사용자 "결선만 뽑아 정리해줘": 결선만 보기(?f=final) = 제목에 결선·본선·결승이 있는 일정만
+  var FIN = /결선|본선|결승/;
+  var st = { f: q0.get('f') === 'final' ? 'final' : '', y: q0.get('y') || '', r: q0.get('r') || '', q: (q0.get('q') || '').trim().slice(0, 40), s: q0.get('s') || 'n', open: {} };
 
   function years(){ var m = {}; ALL.forEach(function(a){ var y = a.d.slice(0, 4); m[y] = (m[y] || 0) + 1; }); return m; }
 
@@ -92,7 +94,8 @@
     var ym = years(), ys = Object.keys(ym).sort().reverse();
     if (!ys.length) { box.innerHTML = '<p class="muted">아직 모인 대회 기록이 없습니다.</p>'; return; }
     if (!ym[st.y]) st.y = ys[0];
-    var yl = ALL.filter(function(a){ return a.d.slice(0, 4) === st.y && a.d <= TODAY; });
+    var yl = ALL.filter(function(a){ return a.d.slice(0, 4) === st.y && a.d <= TODAY && (!st.f || FIN.test(a.t)); });
+    var FL = st.f ? '결선' : '대회';
     var allG = group(yl);
     // 지역별
     var reg = {}; allG.forEach(function(x){ var r = reg[x.r] || (reg[x.r] = { nT: 0, nD: 0, nV: 0 }); r.nT += x.nT; r.nD += x.nD; r.nV++; });
@@ -106,13 +109,14 @@
     var first = yl.reduce(function(m, a){ return !m || a.d < m ? a.d : m; }, ''), last = yl.reduce(function(m, a){ return a.d > m ? a.d : m; }, '');
 
     var h = '';
+    h += '<div class="sch-tabs vs-mode"><button type="button" data-f=""' + (!st.f ? ' class="on"' : '') + '>전체 대회</button><button type="button" data-f="final"' + (st.f ? ' class="on"' : '') + '>결선만</button></div>';
     h += '<div class="chips vs-years">' + ys.map(function(y){ return '<button type="button" data-y="' + y + '"' + (y === st.y ? ' class="on"' : '') + '>' + y + '년</button>'; }).join('') + '</div>';
     h += '<p class="muted small vs-range">' + esc(st.y) + '년 기록: ' + (first ? md(first) + ' ~ ' + md(last) : '-') + (st.y === '2026' ? ' (파크골프세계 대회 일정은 2026년 7월부터 모았습니다. 2025년 이전 기록은 없습니다.)' : '') + '</p>';
     h += '<div class="vs-cards">'
-      + '<div class="vs-card"><span>대회</span><b>' + nTour + '<small>개</small></b></div>'
-      + '<div class="vs-card"><span>경기일(구장별 합)</span><b>' + tot.days + '<small>일</small></b></div>'
-      + '<div class="vs-card"><span>대회를 연 파크골프장</span><b>' + allG.length + '<small>곳</small></b></div>'
-      + '<div class="vs-card"><span>가장 많이 연 곳</span><b class="vs-top">' + (top ? esc(top.name) : '-') + '</b>' + (top ? '<em>대회 ' + top.nT + '개 · ' + top.nD + '일</em>' : '') + '</div>'
+      + '<div class="vs-card"><span>' + (st.f ? '결선을 치른 대회' : '대회') + '</span><b>' + nTour + '<small>개</small></b></div>'
+      + '<div class="vs-card"><span>' + (st.f ? '결선 경기일' : '경기일(구장별 합)') + '</span><b>' + tot.days + '<small>일</small></b></div>'
+      + '<div class="vs-card"><span>' + (st.f ? '결선을 연 파크골프장' : '대회를 연 파크골프장') + '</span><b>' + allG.length + '<small>곳</small></b></div>'
+      + '<div class="vs-card"><span>가장 많이 연 곳</span><b class="vs-top">' + (top ? esc(top.name) : '-') + '</b>' + (top ? '<em>' + FL + ' ' + top.nT + '개 · ' + top.nD + '일</em>' : '') + '</div>'
       + '</div>';
     // 지역 막대
     var maxR = 1; regKeys.forEach(function(r){ if (reg[r].nT > maxR) maxR = reg[r].nT; });
@@ -127,11 +131,11 @@
     list.sort(SORT[st.s] || SORT.n);
     h += '<h2 class="vs-h2">파크골프장별 ' + (st.r ? '<span class="vs-rtag">' + esc(st.r) + ' <button type="button" data-r="" aria-label="지역 선택 풀기">×</button></span>' : '') + '</h2>';
     h += '<div class="vs-tools"><div class="sch-tabs vs-sort">'
-      + [['n','대회 많은 순'],['d','경기일 많은 순'],['l','최근 개최 순']].map(function(s){ return '<button type="button" data-s="' + s[0] + '"' + (st.s === s[0] ? ' class="on"' : '') + '>' + s[1] + '</button>'; }).join('')
+      + [['n', FL + ' 많은 순'],['d','경기일 많은 순'],['l','최근 개최 순']].map(function(s){ return '<button type="button" data-s="' + s[0] + '"' + (st.s === s[0] ? ' class="on"' : '') + '>' + s[1] + '</button>'; }).join('')
       + '</div><input type="search" id="vsQ" placeholder="구장·시군·대회 이름 찾기" aria-label="구장·시군·대회 이름 찾기" maxlength="40" value="' + esc(st.q) + '"></div>';
     if (!list.length) h += '<p class="muted">찾는 구장이 없습니다.</p>';
     else {
-      h += '<div class="vs-head" aria-hidden="true"><span>' + (st.s === 'l' ? '' : '순위') + '</span><span>파크골프장 (' + list.length + '곳)</span><span>대회</span><span>경기일</span><span>최근 개최</span><span></span></div>';
+      h += '<div class="vs-head" aria-hidden="true"><span>' + (st.s === 'l' ? '' : '순위') + '</span><span>파크골프장 (' + list.length + '곳)</span><span>' + FL + '</span><span>경기일</span><span>최근 개최</span><span></span></div>';
       h += '<ol class="vs-list">';
       var rank = 0, prev = null;
       list.forEach(function(x, i){
@@ -156,7 +160,23 @@
       });
       h += '</ol>';
     }
-    h += '<p class="muted small vs-note">기준: 파크골프세계 대회 일정에 올라온 대회(접수·연습라운딩·교실·설명회·스크린 대회 제외). 대회 수는 예선·결선처럼 여러 날 나눠 치른 같은 대회를 하나로 세고, 경기일은 그 구장에서 대회가 열린 날을 셉니다. 여러 구장에서 나눠 치른 대회는 구장마다 셉니다. 오늘 이후 일정은 넣지 않았습니다.</p>';
+    if (st.f) {
+      // 결선 일정: 같은 대회(1일차·2일차, 여러 구장)는 한 줄로
+      var fm = {}, fo = [];
+      yl.filter(function(a){ return !st.r || (a.r || '지역 미정') === st.r; }).forEach(function(a){
+        var k = tKey(a.t) || a.t, x = fm[k];
+        if (!x) { x = fm[k] = { t: a.t, d: a.d, e: a.d, ven: [], vk: {} }; fo.push(k); }
+        var end = a.e && a.e > a.d ? a.e : a.d; if (a.d < x.d) { x.d = a.d; x.t = a.t; } if (end > x.e) x.e = end;
+        var v = a.v ? VID[a.v] : null, nm = v ? v.name : (a.n || placeName(a.p));
+        if (!x.vk[nm]) { x.vk[nm] = 1; x.ven.push({ nm: nm, sub: (a.r || '') + (v && v.sigungu ? ' ' + v.sigungu : '') }); }
+      });
+      var fl = fo.map(function(k){ return fm[k]; }).sort(function(a, b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+      function finTitle(t){ return cleanTitle(t).replace(/\s*\(?\s*\d+\s*(일차|라운드)[^)]*\)?/g, '').replace(/\s*\([^)]*\d+\/\d+[^)]*\)/g, '').replace(/[·\s]+$/, '').trim(); }
+      h += '<h2 class="vs-h2">결선 일정 (날짜순 ' + fl.length + '개 대회)</h2><table class="vs-ftbl"><thead><tr><th>날짜</th><th>대회</th><th>파크골프장</th></tr></thead><tbody>' + fl.map(function(x){
+        return '<tr><td><a href="' + root + 'schedule.html?d=' + x.d + '">' + md(x.d) + (x.e > x.d ? '~' + md(x.e) : '') + '</a></td><td>' + esc(finTitle(x.t)) + '</td><td>' + x.ven.map(function(v){ return esc(v.nm) + '<span>' + esc(v.sub) + '</span>'; }).join('') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    }
+    h += '<p class="muted small vs-note">' + (st.f ? '결선만: 제목에 결선·본선·결승이 들어간 일정만 셉니다(예선이 없는 하루짜리 대회는 빠짐). ' : '') + '기준: 파크골프세계 대회 일정에 올라온 대회(접수·연습라운딩·교실·설명회·스크린 대회 제외). 대회 수는 예선·결선처럼 여러 날 나눠 치른 같은 대회를 하나로 세고, 경기일은 그 구장에서 대회가 열린 날을 셉니다. 여러 구장에서 나눠 치른 대회는 구장마다 셉니다. 오늘 이후 일정은 넣지 않았습니다.</p>';
     box.innerHTML = h;
     var qi = document.getElementById('vsQ');
     if (qi) qi.addEventListener('input', function(){ clearTimeout(qi._t); qi._t = setTimeout(function(){ st.q = qi.value.trim().slice(0, 40); keep(); render(); var n = document.getElementById('vsQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
@@ -167,13 +187,14 @@
     return tt.title.replace(/\([^)]*\)/g, ' ').replace(/(예선전|결승전|예선|본선|결선|준결선|결승)\s*\d*\s*(일차|회차|차)?/g, ' ').replace(/\d+\s*(일차|회차|차|라운드)(?![가-힣])/g, ' ').replace(/(·?\s*시상식|·?\s*개회식|·?\s*폐회식|·?\s*(남성부|여성부|남자부|여자부))/g, ' ').replace(/[·\s]+$/, '').replace(/\s+/g, ' ').trim() + ' (' + tt.parts.length + '회)';
   }
   function keep(){
-    var p = new URLSearchParams();
+    var p = new URLSearchParams(); if (st.f) p.set('f', st.f);
     if (st.y) p.set('y', st.y); if (st.r) p.set('r', st.r); if (st.s && st.s !== 'n') p.set('s', st.s); if (st.q) p.set('q', st.q);
     var s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
   }
   box.addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b || !box.contains(b)) return;
-    if (b.hasAttribute('data-y')) { st.y = b.getAttribute('data-y'); st.r = ''; st.open = {}; }
+    if (b.hasAttribute('data-f')) { st.f = b.getAttribute('data-f'); st.r = ''; st.open = {}; }
+    else if (b.hasAttribute('data-y')) { st.y = b.getAttribute('data-y'); st.r = ''; st.open = {}; }
     else if (b.hasAttribute('data-r')) { var r = b.getAttribute('data-r'); st.r = (st.r === r ? '' : r); }
     else if (b.hasAttribute('data-s')) st.s = b.getAttribute('data-s');
     else if (b.hasAttribute('data-k')) { var k = b.getAttribute('data-k'); if (st.open[k]) delete st.open[k]; else st.open[k] = 1; }
