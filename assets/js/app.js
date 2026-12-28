@@ -34,7 +34,7 @@
     + '<a class="talk-pill' + (page === 'talk' ? ' on' : '') + '" href="' + root + 'talk.html" title="파크톡">' + TALK_SVG + '파크톡</a></div>'
     + '</div></div>'
     + '<header class="site-header"><div class="inner">'
-    + '<nav class="nav" aria-label="메뉴">' + NAV.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page || (m[0] === 'schedule' && (page === 'results' || page === 'status')) || (m[0] === 'venues' && /^(venuemap|mynear|city|citymap|venuestats|hostmap)$/.test(page)) ? ' class="on"' : '') + '>' + m[1] + '</a>'; }).join('') + '</nav>'
+    + '<nav class="nav" aria-label="메뉴">' + NAV.map(function(m){ return '<a href="' + root + m[2] + '"' + (m[0] === page || (m[0] === 'schedule' && /^(results|status|venuestats|hostmap)$/.test(page)) || (m[0] === 'venues' && /^(venuemap|mynear|city|citymap)$/.test(page)) ? ' class="on"' : '') + '>' + m[1] + '</a>'; }).join('') + '</nav>'
     + '<div class="user-box" id="user-box"></div>'
     + '</div>'
     + '<div class="menu-info"><time>' + todayTxt + '</time>'
@@ -48,7 +48,8 @@
   // 대회 일정 안의 탭: 대회 일정 | 대회 결과 (2026-12-10 사용자 "메뉴에서 대회결과를 대회일정 안에 넣어줘")
   // 2026-12-10 사용자 "대회일정메뉴에서 대회현황을 만들고 지역 파크골프장 경기명을 리스팅해줘": 대회 현황 탭(status.html) 추가
   // 2026-12-13 사용자 "전국구장정보를 지도로 표시해주고 구장정보의 하위메뉴에 지도로 보기 로 넣어줘": 구장 정보 안에 지도로 보기 탭(venuemap.html)
-  var SUBTABS = { schedule: [['schedule','대회 일정','schedule.html'],['results','대회 결과','results.html'],['status','대회 현황','status.html']], venues: [['venues','전국 구장','venues.html'],['mynear','내 위치 주변','mynear.html'],['city','도시별 구장','city.html'],['venuestats','개최 통계','venuestats.html'],['hostmap','개최 지도','hostmap.html']] };
+  var SUBTABS = { schedule: [['schedule','대회 일정','schedule.html'],['results','대회 결과','results.html'],['status','대회 현황','status.html'],['venuestats','개최 통계','venuestats.html'],['hostmap','개최 지도','hostmap.html']], venues: [['venues','전국 구장','venues.html'],['mynear','내 위치 주변','mynear.html'],['city','도시별 구장','city.html']] };
+  // 2026-12-28 사용자 "개최 통계 개최지도를 대회일정 하위메뉴에 넣어줘": 개최 통계·개최 지도를 구장 정보에서 대회 일정 하위 메뉴로 옮김
   // 2026-12-25 사용자 "개최통계에 근거한 개최 지도 구장정보 하위메뉴에 만들어줘": 개최 지도 탭(hostmap.html)
   // 2026-12-25 사용자 "작년에 개최한 경기장 통계 구장정보메뉴에 넣어서 정리해줘", "통계내줘": 구장 정보 안에 개최 통계 탭(venuestats.html, 구장별 대회 수·경기일)
   // 2026-12-23 사용자 "메뉴 구장정보 하위메뉴로 전국구장/내 위치주변/도시별 구장/을 만들어주고 내용별로 정리 다시해줘 공유버튼 각각 만들어주고": 구장 정보 하위 메뉴를 전국 구장(목록 venues·지도 venuemap) / 내 위치 주변(mynear) / 도시별 구장(목록 city·지도 nearmap=citymap)으로 정리
