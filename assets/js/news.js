@@ -6,7 +6,7 @@
   var root = document.body.getAttribute('data-root') || '';
   var FONT = "'Pretendard Variable',Pretendard,'Noto Sans KR',sans-serif";
   var PRET = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
-  var CATS = ['뉴스','오늘일정','맛집'];
+  var CATS = ['뉴스','카드뉴스','오늘일정','맛집'];   // '카드뉴스'는 기사 분류가 아니라 제목이 [카드뉴스 로 시작하는 기사 모음(cardnews.js)
   var WD = ['일','월','화','수','목','금','토'];
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function kdate(iso){
@@ -29,33 +29,57 @@
     var compact = listBox.getAttribute('data-compact') === '1';
     var size = compact ? 5 : 20;
     var q = new URLSearchParams(location.search);
-    var st = { c: compact ? '뉴스' : (q.get('c') || ''), q: compact ? '' : (q.get('q') || '').trim().slice(0, 40), n: 0, rows: [] };
+    var CARD = '카드뉴스', seq = 0;
+    function startCat(){   // news.html?cat=카드뉴스, ?c=카드뉴스, #cardnews 로 바로 열기
+      var c = location.hash === '#cardnews' ? CARD : (q.get('cat') || q.get('c') || '');
+      return q.has('cat') && CATS.indexOf(c) < 0 ? '' : c;
+    }
+    function chips(){ return '<div class="chips">' + [''].concat(CATS).map(function(c){
+      return '<button data-c="' + c + '"' + (st.c === c ? ' class="on"' : '') + '>' + (c || '전체') + '</button>'; }).join('') + '</div>'; }
+    function found(some){ return st.q ? '<p class="muted">\'' + esc(st.q) + '\' 검색 결과' + (some ? '' : '가 없습니다') + ' · <a href="' + root + 'news.html">검색 지우기</a></p>' : ''; }
+    function setUrl(){ var qs = []; if (st.c) qs.push((st.c === CARD ? 'cat=' : 'c=') + encodeURIComponent(st.c)); if (st.q) qs.push('q=' + encodeURIComponent(st.q)); history.replaceState(null, '', location.pathname + (qs.length ? '?' + qs.join('&') : '')); }
+    var st = { c: compact ? '뉴스' : startCat(), q: compact ? '' : (q.get('q') || '').trim().slice(0, 40), n: 0, rows: [] };
     function load(more){
+      var my = ++seq;   // 단추를 빨리 바꿔 누르면 늦게 온 앞 결과는 버림
       if (!more) { st.n = 0; st.rows = []; }
+      if (!compact && st.c === CARD && window.PGS_CARDNEWS) {
+        listBox.innerHTML = chips() + found(true) + '<div id="cn-grid"></div>';
+        PGS_CARDNEWS(document.getElementById('cn-grid'), st.q); setUrl(); return;
+      }
       var qr = sb.from('articles').select('id,title,summary,category,published_at,cover_url')
         .eq('is_published', true).order('published_at', { ascending: false }).order('sort_no', { ascending: false })
         .range(st.n, st.n + size - 1);
       if (st.c) qr = qr.eq('category', st.c);
       if (st.q) qr = qr.ilike('title', '%' + st.q.replace(/[%_\\]/g, function(c){ return '\\' + c; }) + '%');
       qr.then(function(r){
+        if (my !== seq) return;
         if (r.error) { listBox.innerHTML = '<p class="muted">뉴스를 불러오지 못했습니다.</p>'; return; }
         st.rows = st.rows.concat(r.data || []); st.n += (r.data || []).length;
         var h = '';
-        if (!compact) h += '<div class="chips">' + [''].concat(CATS).map(function(c){
-          return '<button data-c="' + c + '"' + (st.c === c ? ' class="on"' : '') + '>' + (c || '전체') + '</button>'; }).join('') + '</div>';
-        if (st.q) h += '<p class="muted">\'' + esc(st.q) + '\' 검색 결과' + (st.rows.length ? '' : '가 없습니다') + ' · <a href="' + root + 'news.html">검색 지우기</a></p>';
+        if (!compact) h += chips();
+        h += found(st.rows.length);
         h += st.rows.length ? '<ul class="nws">' + st.rows.map(item).join('') + '</ul>' : '<p class="muted card">아직 글이 없습니다.</p>';
         if (!compact && (r.data || []).length === size) h += '<p class="center"><button class="btn line" data-more="1">더 보기</button></p>';
         if (compact) h += '<p><a class="btn line" href="' + root + 'news.html">뉴스 더 보기</a></p>';
         listBox.innerHTML = h;
-        if (!compact) { var qs = []; if (st.c) qs.push('c=' + encodeURIComponent(st.c)); if (st.q) qs.push('q=' + encodeURIComponent(st.q)); history.replaceState(null, '', location.pathname + (qs.length ? '?' + qs.join('&') : '')); }
+        if (!compact) setUrl();
       });
     }
     listBox.addEventListener('click', function(e){
       var b = e.target.closest('button'); if (!b) return;
-      if (b.hasAttribute('data-c')) { st.c = b.getAttribute('data-c'); load(false); }
+      if (b.hasAttribute('data-c')) { st.c = b.getAttribute('data-c'); direct(false); load(false); }
       if (b.hasAttribute('data-more')) load(true);
     });
+    // 카드뉴스로 바로 들어온 경우 맨 위 칸과 영상 칸을 접어 격자가 바로 보이게 함. 다른 단추를 누르면 다시 펼침(누른 자리는 그대로)
+    function direct(on){
+      var c = document.body.classList; if (c.contains('cn-only') === on) return;
+      var y = listBox.getBoundingClientRect().top; c.toggle('cn-only', on);
+      if (!on) window.scrollBy(0, listBox.getBoundingClientRect().top - y);
+    }
+    if (!compact) {
+      direct(st.c === CARD);
+      window.addEventListener('hashchange', function(){ if (location.hash === '#cardnews') { st.c = CARD; direct(true); load(false); window.scrollTo(0, 0); } });
+    }
     load(false);
   }
 
