@@ -8,7 +8,8 @@
   function kst(iso){ return new Date(new Date(iso).getTime() + 9 * 3600e3); }
   function ymd(iso){ return kst(iso).toISOString().slice(0, 10); }
   function label(iso){ var d = kst(iso); return d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일(' + '일월화수목금토'[d.getUTCDay()] + ')'; }
-  function title(a){ return String(a.title || '').replace(/^\[카드뉴스\d*\]\s*/, ''); }
+  // 날짜는 따로 한 번 보여 주므로 제목 앞의 "[카드뉴스26] M월 D일(요일)" 은 화면에서 뺍니다(기사 데이터는 그대로)
+  function title(a){ return String(a.title || '').replace(/^\s*\[카드뉴스\d*\]\s*/, '').replace(/^\s*\d{1,2}월\s*\d{1,2}일\s*\([일월화수목금토]\)\s*/, ''); }
   function el(tag, text){ var e = document.createElement(tag); e.textContent = text; return e; }
   function cover(a){
     var u = (a.images || [])[0]; if (!u) return null;
