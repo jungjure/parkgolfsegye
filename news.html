@@ -38,7 +38,7 @@
 .cnb{display:flex;gap:16px;align-items:center;margin:6px 0 16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:inherit;text-decoration:none}
 .cnb[hidden]{display:none}
 .cnb:hover{border-color:var(--main)}
-.cnb img{width:120px;height:120px;border-radius:8px;flex:none}
+.cnb img{width:120px;height:150px;object-fit:contain;border-radius:8px;flex:none}
 .cnb b{display:block;font-size:19px;line-height:1.4;margin:2px 0}
 .cnb span{display:block;font-size:15px;color:var(--sub)}
 </style>
@@ -65,15 +65,7 @@
 <script src="assets/js/app.js?v=20261212sa"></script>
 <script src="assets/js/navi.js?v=20261202k"></script>
 <script src="assets/js/news.js?v=20261212sa"></script>
-<script>
-// 카드뉴스: 가장 최근 것 한 칸 (cardnews/latest.json, scripts/build-cardnews.mjs 가 만듦)
-fetch('cardnews/latest.json?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){
-  var a = document.getElementById('cnb'), im = new Image(), t = document.createElement('div');
-  im.src = 'cardnews/' + d.date + '/01.jpg'; im.alt = '';
-  [['span', '카드뉴스 · ' + d.label], ['b', d.title], ['span', d.count + '장 모두 보기']].forEach(function(x){ var e = document.createElement(x[0]); e.textContent = x[1]; t.appendChild(e); });
-  a.href = 'cardnews/' + d.date + '.html'; a.appendChild(im); a.appendChild(t); a.hidden = false;
-}).catch(function(){});
-</script>
+<script src="assets/js/cardnews.js?v=20261230a"></script>
 <script>
 // 오늘일정 뉴스 영상: 유튜브 @parkgolfsegye 재생목록 "오늘일정 뉴스" (assets/newsvideo.json, GitHub Actions가 자동 갱신). 최신 영상이 맨 위.
 (function(){
