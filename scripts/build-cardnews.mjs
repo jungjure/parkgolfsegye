@@ -10,6 +10,11 @@ const days = readdirSync('cardnews').filter(d => /^\d{8}$/.test(d) && existsSync
   const info = JSON.parse(readFileSync(`cardnews/${d}/info.json`, 'utf8'));
   const img = readdirSync(`cardnews/${d}`).filter(f => /^\d\d\.jpg$/.test(f)).sort();
   if (!img.length || img.length !== info.cards.length) throw new Error(`${d}: 그림 ${img.length}장, 설명 ${info.cards.length}줄이 맞지 않습니다`);
+  // 카드뉴스에는 출처 문구를 적지 않습니다(CLAUDE.md)
+  [info.title, ...info.cards].forEach((t, n) => {
+    const m = String(t).match(/자료\s*[:：]|출처\s*[:：]|Open-?\s?Meteo|CC[\s-]?BY|보도\s*종합/i);
+    if (m) throw new Error(`${d}/info.json ${n ? n + '장 설명' : '제목'}에 출처 문구("${m[0]}")가 있습니다. 지운 뒤 다시 실행하세요`);
+  });
   return { d, info, img, label: label(d) };
 });
 const page = (root, url, title, desc, image, css, main) => `<!doctype html>
