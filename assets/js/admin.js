@@ -266,6 +266,7 @@
           return '<div class="vcol" style="min-width:' + bw + 'px" title="' + d.d + '(' + wk + ') ' + title.replace('날짜별 ', '') + ' ' + d[key] + unit + '"><em>' + d[key] + '</em><i style="height:' + Math.max(2, Math.round(d[key] / mx * 150)) + 'px"></i><span>' + lab + '<small class="wd' + wn + '">(' + wk + ')</small></span></div>'; }).join('') + '</div>' : '<p class="muted small">아직 기록이 없습니다.</p>') + '</div>';
       }
       h += '<div class="grid2 vgrid">' + vchart('vbars-pv', 'pv', '날짜별 페이지뷰', '누른 화면 수', '번', 'pv') + vchart('vbars', 'uv', '날짜별 실방문자', '한 사람이 그날 여러 번 들어와도 1명', '명', '') + '</div>';
+      h += '<div class="card" id="sx-daily"><b>날짜별 실방문자 상세</b> <span class="muted small">불러오는 중...</span></div>'; // 2026-12-31 첫날부터 오늘까지 상세 (dailyDetail)
       // 2026-12-06 사용자 "많이 본 화면을 더 구체적으로 만들어주고 상세게시글도 구체적으로 집계": admin_stats_detail(서버 함수)로 화면별·세부 주소별·게시글별·시간대별 집계
       var DX = await sb.rpc('admin_stats_detail', { days: sdays }), D = DX.data || {};
       var PNAME = { '/': '홈', '/venues.html': '구장 정보', '/article.html': '기사 (뉴스·일정·맛집)', '/schedule.html': '대회 일정', '/news.html': '뉴스 목록', '/admin/index.html': '관리자', '/signup.html': '회원가입', '/course.html': '입문강좌', '/column.html': '독자칼럼 목록', '/login.html': '로그인', '/post.html': '독자칼럼·게시판 글', '/talk.html': '파크톡', '/join.html': '조인게시판', '/mypage.html': '마이페이지', '/search.html': '전체 검색', '/board.html': '자유게시판', '/oauth.html': '간편 로그인 처리', '/privacy.html': '개인정보처리방침', '/write.html': '글쓰기', '/tour.html': '투어', '/find.html': '아이디·비밀번호 찾기' };
@@ -349,6 +350,7 @@
         var mb = document.getElementById('sx-art-more'); if (mb) mb.onclick = function(){ shown += 50; draw(); };
       })();
       hourDay();
+      dailyDetail();
       if (!document.getElementById('vbars-css2')) { var st = document.createElement('style'); st.id = 'vbars-css2';
         st.textContent = '.vbars{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:24px 2px 2px;margin-top:8px}'
           + '.vbars .vcol{flex:1 0 auto;display:flex;flex-direction:column;align-items:stretch;text-align:center}'
@@ -396,6 +398,102 @@
         + '</table></details>';
       box.innerHTML = hh;
       box.onclick = function(e){ var b = e.target.closest('button[data-hday]'); if (!b || b.disabled || !b.dataset.hday) return; hDay = b.dataset.hday === 'today' ? null : b.dataset.hday; hourDay(); };
+    });
+  }
+
+  /* 날짜별 실방문자 상세 (2026-12-31 사용자 "통계중 날짜별 실방문자 통계를 상세히 만들어줘 첫날부터 현재까지")
+     서버 함수 admin_daily_visitors(): 첫 기록일부터 오늘까지 날짜마다 실방문자(한 사람 하루 1명)·처음/다시 온 사람·기기·들어온 곳·누적 고유 방문자·가장 많은 시간. 관리자 기기는 빠짐. */
+  var dvOrder = 'asc';
+  function dailyDetail(){
+    var box = document.getElementById('sx-daily'); if (!box) return;
+    if (!document.getElementById('sx-daily-css')) { var st3 = document.createElement('style'); st3.id = 'sx-daily-css';
+      st3.textContent = '#sx-daily{margin-top:16px}#sx-daily .dv-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}'
+        + '#sx-daily .dv-card{border:1px solid var(--line);border-radius:10px;padding:10px 12px}#sx-daily .dv-card span{display:block;font-size:13px;color:var(--sub)}#sx-daily .dv-card b{font-size:20px}#sx-daily .dv-card small{display:block;font-size:12px;color:var(--sub)}'
+        + '#sx-daily .dv-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-height:640px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}'
+        + '#sx-daily table.dv-tbl{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}#sx-daily .dv-tbl th,#sx-daily .dv-tbl td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}'
+        + '#sx-daily .dv-tbl thead th{position:sticky;top:0;background:#f5f7f6;z-index:2;font-size:13px;color:var(--sub);font-weight:600;text-align:right}#sx-daily .dv-tbl thead th:first-child{text-align:left;left:0;z-index:3}'
+        + '#sx-daily .dv-tbl td{text-align:right}#sx-daily .dv-tbl td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1}#sx-daily .dv-tbl tr.mon td{background:#eef6f0;font-weight:700}#sx-daily .dv-tbl tr.mon td:first-child{background:#eef6f0}'
+        + '#sx-daily .dv-tbl tr.tot td{background:#fff7dc;font-weight:700}#sx-daily .dv-tbl tr.tot td:first-child{background:#fff7dc}#sx-daily .dv-tbl tr.best td:first-child{box-shadow:inset 3px 0 0 #f5b400}#sx-daily .dv-tbl tr.today td{color:var(--main)}'
+        + '#sx-daily .dv-bar{display:inline-block;height:8px;border-radius:4px;background:var(--main);vertical-align:middle;margin-right:6px;opacity:.75}#sx-daily .up{color:#d33}#sx-daily .dn{color:#2463d1}#sx-daily .pct{color:var(--sub);font-size:12px;margin-left:2px}'
+        + '#sx-daily .dv-grp th{text-align:center!important;border-bottom:0}#sx-daily .wd0{color:#d33}#sx-daily .wd6{color:#2463d1}#sx-daily .dv-wk td,#sx-daily .dv-wk th{text-align:center;padding:5px 8px}#sx-daily .dv-tools{margin:8px 0}';
+      document.head.appendChild(st3); }
+    sb.rpc('admin_daily_visitors').then(function(r){
+      if (r.error || !r.data) { box.innerHTML = '<p class="form-msg err">날짜별 실방문자 상세를 불러오지 못했습니다.</p>'; return; }
+      var X = r.data, R = X.rows || [];
+      if (!R.length) { box.innerHTML = '<b>날짜별 실방문자 상세</b><p class="muted small">아직 기록이 없습니다.</p>'; return; }
+      var WK = '일월화수목금토';
+      function wn(ds){ return new Date(Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10))).getUTCDay(); }
+      function md(ds){ return (+ds.slice(5, 7)) + '/' + (+ds.slice(8, 10)); }
+      function wkl(ds){ var n = wn(ds); return '<small class="wd' + n + '">(' + WK.charAt(n) + ')</small>'; }
+      function pc(a, b){ return b ? Math.round(a / b * 100) : 0; }
+      function nf(n){ return Number(n).toLocaleString('ko-KR'); }
+      var today = R[R.length - 1].d, full = R.filter(function(x){ return x.d !== today; });
+      var mx = Math.max.apply(null, R.map(function(x){ return x.uv; }).concat([1]));
+      var best = R.slice().sort(function(a, b){ return b.uv - a.uv || (a.d < b.d ? -1 : 1); })[0];
+      var sumUv = R.reduce(function(t, x){ return t + x.uv; }, 0), sumF = full.reduce(function(t, x){ return t + x.uv; }, 0);
+      var avg = full.length ? Math.round(sumF / full.length * 10) / 10 : 0;
+      var l7 = full.slice(-7), p7 = full.slice(-14, -7);
+      function av(a){ return a.length ? a.reduce(function(t, x){ return t + x.uv; }, 0) / a.length : 0; }
+      var a7 = av(l7), b7 = av(p7), ch = b7 ? Math.round((a7 - b7) / b7 * 100) : null;
+      var h = '<b>날짜별 실방문자 상세</b> <span class="muted small">첫 기록 ' + esc(X.first || R[0].d) + '부터 오늘까지 ' + R.length + '일 · 한 사람(기기)이 그날 여러 번 들어와도 1명 · 관리자 기기는 빠짐</span>'
+        + '<div class="dv-cards">'
+        + '<div class="dv-card"><span>전체 기간 방문자</span><b>' + nf(X.total_uv) + '</b>명<small>같은 사람은 1명 (누적 고유)</small></div>'
+        + '<div class="dv-card"><span>날짜별 실방문자 합계</span><b>' + nf(sumUv) + '</b>명<small>날마다 센 수를 더한 값</small></div>'
+        + '<div class="dv-card"><span>하루 평균</span><b>' + avg + '</b>명<small>오늘을 뺀 ' + full.length + '일 평균</small></div>'
+        + '<div class="dv-card"><span>가장 많은 날</span><b>' + best.uv + '</b>명<small>' + best.d + '(' + WK.charAt(wn(best.d)) + ')</small></div>'
+        + '<div class="dv-card"><span>최근 7일 평균</span><b>' + (Math.round(a7 * 10) / 10) + '</b>명<small>' + (ch === null ? '' : '그 전 7일 ' + (Math.round(b7 * 10) / 10) + '명 대비 <span class="' + (ch >= 0 ? 'up' : 'dn') + '">' + (ch >= 0 ? '+' : '') + ch + '%</span>') + '</small></div>'
+        + '<div class="dv-card"><span>전체 화면 열람</span><b>' + nf(X.total_pv) + '</b>번<small>1인 하루 평균 ' + (sumUv ? Math.round(X.total_pv / sumUv * 10) / 10 : 0) + '화면</small></div>'
+        + '</div>';
+      /* 요일별 평균 (오늘 제외) */
+      var wk = [0,1,2,3,4,5,6].map(function(n){ var a = full.filter(function(x){ return wn(x.d) === n; }); return { n: n, c: a.length, v: a.length ? Math.round(av(a) * 10) / 10 : 0 }; });
+      var order = [1,2,3,4,5,6,0];
+      h += '<div class="dv-wrap" style="max-height:none;margin-bottom:10px"><table class="dv-tbl dv-wk" style="min-width:520px"><tr><th>요일별 평균</th>' + order.map(function(n){ return '<th class="wd' + n + '">' + WK.charAt(n) + '</th>'; }).join('') + '</tr>'
+        + '<tr><td>실방문자</td>' + order.map(function(n){ return '<td>' + wk[n].v + '<span class="pct">(' + wk[n].c + '일)</span></td>'; }).join('') + '</tr></table></div>';
+      h += '<div class="chips dv-tools"><button type="button" data-dvo="asc"' + (dvOrder === 'asc' ? ' class="on"' : '') + '>첫날부터</button><button type="button" data-dvo="desc"' + (dvOrder === 'desc' ? ' class="on"' : '') + '>최근 날짜부터</button><button type="button" data-dvcsv="1">엑셀(CSV) 내려받기</button></div>';
+      var head = '<thead><tr class="dv-grp"><th></th><th colspan="3">실방문자</th><th colspan="2">처음·다시</th><th colspan="3">기기</th><th colspan="2">화면 열람</th><th colspan="4">들어온 곳 (그날 처음 들어온 곳)</th><th colspan="2"></th></tr>'
+        + '<tr><th>날짜</th><th>실방문자</th><th>전날 대비</th><th>최고 대비</th><th>처음 온 사람</th><th>다시 온 사람</th><th>휴대폰</th><th>PC</th><th>태블릿</th><th>화면 열람</th><th>1인당</th><th>직접·즐겨찾기</th><th>검색 (네이버·구글)</th><th>옛 홈페이지</th><th>다른 곳 (밴드 등)</th><th>누적 방문자</th><th>가장 많은 시간</th></tr></thead>';
+      function row(x, prev, cls){
+        var dif = prev ? x.uv - prev.uv : null;
+        return '<tr class="' + cls + '"><td>' + x.d + ' ' + wkl(x.d) + (x.d === today ? ' <small>(오늘, 진행 중)</small>' : '') + (x.d === best.d ? ' <small>최고</small>' : '') + '</td>'
+          + '<td><span class="dv-bar" style="width:' + Math.max(2, Math.round(x.uv / mx * 80)) + 'px"></span><b>' + x.uv + '</b></td>'
+          + '<td>' + (dif === null ? '-' : '<span class="' + (dif > 0 ? 'up' : dif < 0 ? 'dn' : '') + '">' + (dif > 0 ? '▲' + dif : dif < 0 ? '▼' + (-dif) : '0') + '</span>') + '</td>'
+          + '<td>' + pc(x.uv, best.uv) + '%</td>'
+          + '<td>' + x.nw + '<span class="pct">' + pc(x.nw, x.uv) + '%</span></td><td>' + x.rt + '<span class="pct">' + pc(x.rt, x.uv) + '%</span></td>'
+          + '<td>' + x.mo + '<span class="pct">' + pc(x.mo, x.uv) + '%</span></td><td>' + x.pc + '<span class="pct">' + pc(x.pc, x.uv) + '%</span></td><td>' + x.tb + '</td>'
+          + '<td>' + x.pv + '</td><td>' + (x.uv ? Math.round(x.pv / x.uv * 10) / 10 : 0) + '</td>'
+          + '<td>' + x.di + '</td><td>' + x.se + '</td><td>' + x.od + '</td><td>' + x.ot + '</td>'
+          + '<td>' + nf(x.cum) + '</td><td>' + (x.peak_h == null ? '-' : x.peak_h + '시 <span class="pct">(' + x.peak_n + '번)</span>') + '</td></tr>';
+      }
+      function sumRow(lab, a, cls){
+        var s = { uv: 0, pv: 0, nw: 0, rt: 0, mo: 0, pc: 0, tb: 0, se: 0, od: 0, ot: 0, di: 0 };
+        a.forEach(function(x){ for (var k in s) s[k] += x[k]; });
+        return '<tr class="' + cls + '"><td>' + lab + ' <small>' + a.length + '일</small></td><td><b>' + nf(s.uv) + '</b> <span class="pct">하루 ' + (a.length ? Math.round(s.uv / a.length * 10) / 10 : 0) + '</span></td><td>-</td><td>-</td>'
+          + '<td>' + nf(s.nw) + '<span class="pct">' + pc(s.nw, s.uv) + '%</span></td><td>' + nf(s.rt) + '<span class="pct">' + pc(s.rt, s.uv) + '%</span></td>'
+          + '<td>' + nf(s.mo) + '<span class="pct">' + pc(s.mo, s.uv) + '%</span></td><td>' + nf(s.pc) + '<span class="pct">' + pc(s.pc, s.uv) + '%</span></td><td>' + s.tb + '</td>'
+          + '<td>' + nf(s.pv) + '</td><td>' + (s.uv ? Math.round(s.pv / s.uv * 10) / 10 : 0) + '</td><td>' + nf(s.di) + '</td><td>' + nf(s.se) + '</td><td>' + nf(s.od) + '</td><td>' + nf(s.ot) + '</td>'
+          + '<td>' + nf(a[a.length - 1].cum) + '</td><td></td></tr>';
+      }
+      /* 달마다 소계 줄 */
+      var months = []; R.forEach(function(x, i){ var m = x.d.slice(0, 7); if (!months.length || months[months.length - 1].m !== m) months.push({ m: m, a: [] }); months[months.length - 1].a.push({ x: x, prev: i ? R[i - 1] : null }); });
+      if (dvOrder === 'desc') months.reverse();
+      var bodyH = months.map(function(M){
+        var rows = M.a.map(function(o){ return row(o.x, o.prev, (o.x.d === best.d ? 'best ' : '') + (o.x.d === today ? 'today' : '')); });
+        if (dvOrder === 'desc') rows.reverse();
+        var sr = sumRow((+M.m.slice(0, 4)) + '년 ' + (+M.m.slice(5)) + '월 소계', M.a.map(function(o){ return o.x; }), 'mon');
+        return dvOrder === 'desc' ? sr + rows.join('') : rows.join('') + sr;
+      }).join('');
+      h += '<div class="dv-wrap"><table class="dv-tbl">' + head + '<tbody>' + bodyH + sumRow('전체 합계', R, 'tot') + '</tbody></table></div>'
+        + '<p class="muted small">실방문자 = 그날 한 번이라도 들어온 사람(기기) 수. 처음 온 사람 = 그날 처음으로 홈페이지에 온 기기, 다시 온 사람 = 그 전에도 왔던 기기. 기기·들어온 곳은 그날 처음 연 화면 기준. 직접·즐겨찾기에는 주소 입력·즐겨찾기·카톡/밴드 앱 안 링크처럼 출처가 안 남는 경우와 간편 로그인 뒤 돌아온 경우가 들어갑니다. 옛 홈페이지 = parkgolfnews.org에서 넘어온 방문. 누적 방문자 = 첫날부터 그날까지 한 번이라도 온 사람 수. 가장 많은 시간 = 그날 화면 열람이 가장 많았던 시각. 소계·합계의 실방문자는 날마다 센 수를 더한 값입니다(같은 사람이 이틀 오면 2). 같은 기기라도 브라우저를 바꾸거나 기록을 지우면 새 사람으로 셉니다.</p>';
+      box.innerHTML = h;
+      box.onclick = function(e){
+        var b = e.target.closest('button[data-dvo]'); if (b) { dvOrder = b.dataset.dvo; dailyDetail(); return; }
+        if (e.target.closest('button[data-dvcsv]')) {
+          var lines = [['날짜','요일','실방문자','전날대비','처음 온 사람','다시 온 사람','휴대폰','PC','태블릿','화면 열람','1인당 열람','직접·즐겨찾기','검색','옛 홈페이지','다른 곳','누적 방문자','가장 많은 시간','그 시간 열람']];
+          R.forEach(function(x, i){ lines.push([x.d, WK.charAt(wn(x.d)), x.uv, i ? x.uv - R[i - 1].uv : '', x.nw, x.rt, x.mo, x.pc, x.tb, x.pv, x.uv ? Math.round(x.pv / x.uv * 10) / 10 : 0, x.di, x.se, x.od, x.ot, x.cum, x.peak_h == null ? '' : x.peak_h + '시', x.peak_n == null ? '' : x.peak_n]); });
+          var csv = '\ufeff' + lines.map(function(l){ return l.join(','); }).join('\r\n');
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = '날짜별_실방문자_' + R[0].d + '_' + today + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        }
+      };
     });
   }
 
