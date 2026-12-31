@@ -37,7 +37,8 @@
   <!-- 2026-12-10 사용자 "이건 삭제해줘": 화면에 보이던 제목(파크골프세계)·소개 2줄(한곳에서 봅니다 / 홈페이지 주소)을 지움. 제목은 검색·화면낭독용으로만 남기고 화면에서는 숨김, 공유 단추는 오른쪽에 둠 -->
   <h1 class="home-h1">파크골프세계</h1>
   <section class="home-sec"><h2>오늘의 대회 일정</h2><div id="sched" data-compact="1"></div></section>
-  <section class="home-sec"><h2>최신 뉴스</h2><div id="news" data-compact="1"></div></section>
+  <!-- 2026-12-31 사용자 "홈에 전체뉴스 날짜 시간 역순으로 정리해서 항상 보여줘": 모든 분류, 올린 시각 최신 순 10개 (news.js compact) -->
+  <section class="home-sec"><h2>전체 뉴스</h2><div id="news" data-compact="1"></div></section>
 </div>
 <aside class="hg-side"><div class="tn" id="today-news"></div></aside>
 </div>
@@ -50,7 +51,7 @@
 <script src="assets/js/app.js?v=20261212sa"></script>
 <script src="assets/js/navi.js?v=20261202k"></script>
 <script src="assets/js/schedule.js?v=20261209ab"></script>
-<script src="assets/js/news.js?v=20261212sa"></script>
+<script src="assets/js/news.js?v=20261231nw"></script>
 <script src="assets/js/sidebar.js?v=20261212sa"></script>
 <script>(function(){var t=document.querySelector('.hg-main > .ptitle'),h=document.querySelector('.hg-main > .home-sec > h2');if(t&&h)t.insertBefore(h,t.querySelector('.share'));})();</script>
 </body>
