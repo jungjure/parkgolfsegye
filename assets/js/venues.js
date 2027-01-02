@@ -3,6 +3,13 @@
   if (!window.sb) return;
   var root = document.body.getAttribute('data-root') || '';
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  // 완전한 전화번호만 각각 연결하고 구분자, 담당자명, 생략된 끝자리는 원문대로 둔다.
+  function phoneLinks(phone){
+    var re = /(^|[^\d])((?:02|050\d|0\d{2})[\s.)-]*\d{3,4}[\s.-]*\d{4}|1[568]\d{2}[\s.-]*\d{4}|14\d{2}[\s.-]*\d{2}|0(?:2|\d{2})[\s.-]*120)(?!\d)/g;
+    return esc(phone).replace(re, function(_, prefix, number){
+      return prefix + '<a class="pgtel" href="tel:' + number.replace(/\D/g, '') + '">' + number + '</a>';
+    });
+  }
   var box = document.getElementById('venues');
   if (!box) return;
   var q = new URLSearchParams(location.search);
@@ -32,7 +39,7 @@
       + '<strong class="ev-title">' + esc(v.name) + '</strong>'
       + (v.aliases && v.aliases.length ? '<div class="vn-meta">다른 이름 ' + v.aliases.map(esc).join(', ') + '</div>' : '')
       + (addr ? '<div class="ev-place">' + esc(addr) + '</div>' : '')
-      + '<div class="ev-place">' + links + (v.phone ? ' <a class="pgtel" href="tel:' + v.phone.replace(/[^\d]/g,'') + '">' + esc(v.phone) + '</a>' : '') + '</div>'
+      + '<div class="ev-place">' + links + (v.phone ? ' ' + phoneLinks(v.phone) : '') + '</div>'
       + (function(){ var m = []; if (v.holes) m.push(v.holes + '홀'); if (v.operator) m.push('관리 ' + esc(v.operator)); if (v.built) m.push('준공 ' + esc(v.built)); return m.length ? '<div class="vn-meta">' + m.join(' · ') + '</div>' : ''; })()
       + info
       + (isEd ? '<div class="vadm">' + (askDel === v.id ? '<span class="q">"' + esc(v.name) + '"을(를) 지울까요? 되돌릴 수 없습니다.</span><button type="button" class="btn danger sm" data-a="delok" data-id="' + v.id + '">지우기</button><button type="button" class="btn line sm" data-a="delno">그만두기</button>' : '<button type="button" class="btn line sm" data-a="edit" data-id="' + v.id + '">수정</button><button type="button" class="btn danger sm" data-a="del" data-id="' + v.id + '">삭제</button>') + '</div>' : '')

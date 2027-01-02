@@ -7,6 +7,13 @@
   if (!window.sb || !window.L) return;
   var root = document.body.getAttribute('data-root') || '';
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  // 완전한 전화번호만 각각 연결하고 구분자, 담당자명, 생략된 끝자리는 원문대로 둔다.
+  function phoneLinks(phone){
+    var re = /(^|[^\d])((?:02|050\d|0\d{2})[\s.)-]*\d{3,4}[\s.-]*\d{4}|1[568]\d{2}[\s.-]*\d{4}|14\d{2}[\s.-]*\d{2}|0(?:2|\d{2})[\s.-]*120)(?!\d)/g;
+    return esc(phone).replace(re, function(_, prefix, number){
+      return prefix + '<a class="pgtel" href="tel:' + number.replace(/\D/g, '') + '">' + number + '</a>';
+    });
+  }
   function sido(v){ return String(v.sido || '').replace(/시$/, '') === '세종' ? '세종' : (v.sido || '기타'); }
   var q = new URLSearchParams(location.search);
   var st = { s: q.get('s') || '', k: q.get('q') || '', id: q.get('id') || '' };
@@ -25,7 +32,7 @@
       + '<p class="r">' + esc(v.sido) + ' ' + esc(v.sigungu || '') + (m.length ? ' · ' + m.join(' · ') : '') + '</p>'
       + (v.address || v.map_address ? '<p class="r">' + esc(v.address || v.map_address) + '</p>' : '')
       + '<p class="l"><a class="mapbtn nv" href="' + base + '&go=naver">네이버 길안내</a><a class="mapbtn kk" href="' + base + '&go=kakao">카카오 길안내</a>'
-      + (v.phone ? '<a class="pgtel" href="tel:' + String(v.phone).replace(/[^\d]/g, '') + '">' + esc(v.phone) + '</a>' : '') + '</p>'
+      + phoneLinks(v.phone) + '</p>'
       + '<p class="l"><a class="more" href="' + root + 'venues.html?q=' + encodeURIComponent(v.name) + '">구장 정보 자세히 보기 ›</a></p></div>';
   }
   function list(){ return rows.filter(function(v){ var k = st.k.trim(); return (!st.s || sido(v) === st.s) && (!k || hit(v, k)); }); }
